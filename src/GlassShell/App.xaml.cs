@@ -289,13 +289,17 @@ public partial class App : Application
                 HasBattery = status.HasBattery,
                 TrackedRunningApps = tracker.RunningApps.Count,
                 ForegroundApp = tracker.CurrentForeground.AppName,
-                TrayAppsCount = tray.TrayApps.Count
+                TrayAppsCount = tray.TrayApps.Count,
+                TopBarBackdropStartsHidden = !topBar.IsBackdropVisibleForSelfTest,
+                DockBackdropStartsHidden = !dock.IsBackdropVisibleForSelfTest
             };
 
             string json = JsonSerializer.Serialize(summary, new JsonSerializerOptions { WriteIndented = true });
             File.WriteAllText(reportPath, json);
             Console.WriteLine(json);
-            return pinnedChecks.All(p => p.IconExtracted) ? 0 : 2;
+            return (pinnedChecks.All(p => p.IconExtracted) &&
+                    !topBar.IsBackdropVisibleForSelfTest &&
+                    !dock.IsBackdropVisibleForSelfTest) ? 0 : 2;
         }
         catch (Exception ex)
         {

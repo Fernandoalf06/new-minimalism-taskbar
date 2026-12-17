@@ -87,10 +87,12 @@ public partial class TopBarWindow : Window, IDisposable
         UpdateTrayUi();
     }
 
+    public bool IsBackdropVisibleForSelfTest => _backdropWindow.IsVisible;
+
     public void ShowWithBackdrop()
     {
         if (_isSelfTest) return;
-        _backdropWindow.Show();
+        _backdropWindow.EnsureCreated();
         Show();
         EvaluateAutoHideAndOverlap();
     }
@@ -140,7 +142,9 @@ public partial class TopBarWindow : Window, IDisposable
             ? new SolidColorBrush(Color.FromArgb(46, 255, 255, 255))
             : new SolidColorBrush(Color.FromArgb(78, 255, 255, 255));
 
-        byte overlapTintAlpha = (byte)Math.Clamp((int)((cfg.Appearance.TopBarGlassOpacity + 0.12) * 255), 55, 195);
+        byte overlapTintAlpha = isDark
+            ? (byte)Math.Clamp((int)((cfg.Appearance.TopBarGlassOpacity + 0.08) * 255), 55, 130)
+            : (byte)Math.Clamp((int)(cfg.Appearance.TopBarGlassOpacity * 255), 32, 92);
         OverlapTintLayer.Background = isDark
             ? new SolidColorBrush(Color.FromArgb(overlapTintAlpha, 20, 24, 32))
             : new SolidColorBrush(Color.FromArgb(overlapTintAlpha, 245, 249, 255));
@@ -348,7 +352,7 @@ public partial class TopBarWindow : Window, IDisposable
         if (hidden)
         {
             OverlapTintLayer.Visibility = Visibility.Collapsed;
-            _backdropWindow.SyncOverlap(0, 0, 0, 0, false, 0, isDark, hideBackdrop: true, _hwnd, Array.Empty<RECT>(), false);
+            _backdropWindow.HideImmediate();
             return;
         }
 

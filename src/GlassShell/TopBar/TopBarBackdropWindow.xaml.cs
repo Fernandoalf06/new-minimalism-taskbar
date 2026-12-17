@@ -8,7 +8,6 @@ namespace GlassShell.TopBar;
 public partial class TopBarBackdropWindow : Window
 {
     private IntPtr _hwnd;
-    private bool _isCurrentlyShown;
     private bool _lastBlurEnabled = true;
     private bool _lastDarkTheme;
     private bool _lastFullBlur;
@@ -23,8 +22,24 @@ public partial class TopBarBackdropWindow : Window
         {
             _hwnd = new WindowInteropHelper(this).Handle;
             DwmGlassHelper.ApplyToolWindowExStyle(_hwnd, noActivate: true, clickThrough: true);
-            DwmGlassHelper.ApplyLiveAcrylic(this, roundedCorners: false, Colors.White, 0.36, enableBackdrop: true);
+            DwmGlassHelper.ApplyLiveAcrylic(this, roundedCorners: false, Colors.White, 0.24, enableBackdrop: true);
+            NativeMethods.ShowWindow(_hwnd, NativeMethods.SW_HIDE);
         };
+    }
+
+    public void EnsureCreated()
+    {
+        if (_hwnd != IntPtr.Zero) return;
+        _hwnd = new WindowInteropHelper(this).EnsureHandle();
+        if (_hwnd != IntPtr.Zero && NativeMethods.IsWindowVisible(_hwnd))
+            NativeMethods.ShowWindow(_hwnd, NativeMethods.SW_HIDE);
+    }
+
+    public void HideImmediate()
+    {
+        if (_hwnd != IntPtr.Zero && NativeMethods.IsWindowVisible(_hwnd))
+            NativeMethods.ShowWindow(_hwnd, NativeMethods.SW_HIDE);
+        _lastRegionSig = string.Empty;
     }
 
     public void SyncOverlap(
@@ -41,17 +56,15 @@ public partial class TopBarBackdropWindow : Window
         bool forceFullBlur)
     {
         if (_hwnd == IntPtr.Zero || widthPx <= 4 || heightPx <= 4)
+        {
+            HideImmediate();
             return;
+        }
 
         bool shouldShow = !hideBackdrop && enableBlur && (forceFullBlur || localOverlapsPx.Count > 0);
         if (!shouldShow)
         {
-            if (_isCurrentlyShown)
-            {
-                NativeMethods.ShowWindow(_hwnd, NativeMethods.SW_HIDE);
-                _isCurrentlyShown = false;
-                _lastRegionSig = string.Empty;
-            }
+            HideImmediate();
             return;
         }
 
@@ -67,8 +80,8 @@ public partial class TopBarBackdropWindow : Window
 
             Color tint = isDarkTheme ? Color.FromRgb(20, 24, 32) : Colors.White;
             double effectiveAlpha = forceFullBlur
-                ? (isDarkTheme ? Math.Max(0.68, tintOpacity + 0.26) : Math.Max(0.55, tintOpacity + 0.24))
-                : (isDarkTheme ? Math.Max(0.50, tintOpacity + 0.14) : Math.Max(0.36, tintOpacity + 0.10));
+                ? (isDarkTheme ? Math.Clamp(tintOpacity + 0.22, 0.44, 0.58) : Math.Clamp(tintOpacity + 0.14, 0.26, 0.42))
+                : (isDarkTheme ? Math.Clamp(tintOpacity + 0.14, 0.36, 0.52) : Math.Clamp(tintOpacity + 0.06, 0.20, 0.34));
 
             DwmGlassHelper.ApplyLiveAcrylic(this, roundedCorners: false, tint, effectiveAlpha, enableBlur, isDarkTheme);
         }
@@ -84,17 +97,10 @@ public partial class TopBarBackdropWindow : Window
             {
                 DwmGlassHelper.ClearRegion(_hwnd);
             }
-            else
+            else if (!DwmGlassHelper.ApplyPartialBlurRegion(_hwnd, widthPx, heightPx, 0, localOverlapsPx))
             {
-                if (!DwmGlassHelper.ApplyPartialBlurRegion(_hwnd, widthPx, heightPx, 0, localOverlapsPx))
-                {
-                    if (_isCurrentlyShown)
-                    {
-                        NativeMethods.ShowWindow(_hwnd, NativeMethods.SW_HIDE);
-                        _isCurrentlyShown = false;
-                    }
-                    return;
-                }
+                HideImmediate();
+                return;
             }
         }
 
@@ -107,6 +113,5 @@ public partial class TopBarBackdropWindow : Window
             widthPx,
             heightPx,
             NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_SHOWWINDOW | NativeMethods.SWP_NOSENDCHANGING);
-        _isCurrentlyShown = true;
     }
 }

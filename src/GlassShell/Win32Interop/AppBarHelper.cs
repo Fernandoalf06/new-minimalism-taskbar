@@ -14,6 +14,7 @@ public sealed class AppBarHelper : IDisposable
     private int _callbackMessage;
     private bool _isRegistered;
     private double _desiredHeightDip;
+    private bool _syncWpfBoundsOnPosChanged = true;
 
     public event Action<bool>? FullscreenStateChanged;
     public bool IsFullscreenActive { get; private set; }
@@ -26,6 +27,7 @@ public sealed class AppBarHelper : IDisposable
     public void RegisterTopBar(double heightDip, bool syncWpfWindowBounds = true)
     {
         _desiredHeightDip = heightDip;
+        _syncWpfBoundsOnPosChanged = syncWpfWindowBounds;
         _hwnd = new WindowInteropHelper(_window).Handle;
         if (_hwnd == IntPtr.Zero) return;
 
@@ -129,6 +131,18 @@ public sealed class AppBarHelper : IDisposable
     /// </summary>
     public void SyncMaximizedWindowsToCurrentWorkArea()
     {
+        SyncMaximizedWindowsOnce();
+
+        // Schedule a brief follow-up pass so Chromium/Electron windows finish settling after SPI_GETWORKAREA updates
+        _window.Dispatcher.BeginInvoke(async () =>
+        {
+            await Task.Delay(65);
+            SyncMaximizedWindowsOnce();
+        });
+    }
+
+    private static void SyncMaximizedWindowsOnce()
+    {
         try
         {
             if (!NativeMethods.SystemParametersInfo(NativeMethods.SPI_GETWORKAREA, 0, out var workArea, 0))
@@ -213,7 +227,7 @@ public sealed class AppBarHelper : IDisposable
             int code = wParam.ToInt32();
             if (code == NativeMethods.ABN_POSCHANGED)
             {
-                _window.Dispatcher.BeginInvoke(() => UpdateTopBarPosition(_desiredHeightDip));
+                _window.Dispatcher.BeginInvoke(() => UpdateTopBarPosition(_desiredHeightDip, _syncWpfBoundsOnPosChanged));
             }
             else if (code == NativeMethods.ABN_FULLSCREENAPP)
             {

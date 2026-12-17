@@ -10,10 +10,10 @@
         Background="Transparent"
         IsHitTestVisible="False"
         Focusable="False"
-        Left="0"
-        Top="0"
-        Width="1920"
-        Height="28">
+        Left="-32000"
+        Top="-32000"
+        Width="1"
+        Height="1">
     <WindowChrome.WindowChrome>
         <WindowChrome GlassFrameThickness="-1"
                       CaptionHeight="0"

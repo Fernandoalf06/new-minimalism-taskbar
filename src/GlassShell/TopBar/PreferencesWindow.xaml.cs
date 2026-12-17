@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media;
 using GlassShell.Services;
 using GlassShell.Win32Interop;
 
@@ -22,18 +23,35 @@ public partial class PreferencesWindow : Window
         SourceInitialized += (_, _) =>
         {
             _hwnd = new WindowInteropHelper(this).Handle;
-            ThemeManager.ApplyPopupGlass(this, roundedCorners: true, lightOpacity: 0.50, darkOpacity: 0.65);
+            ApplyOwnGlassBackdrop();
         };
         ThemeManager.ThemeChanged += OnThemeChanged;
-        Closed += (_, _) => ThemeManager.ThemeChanged -= OnThemeChanged;
+        _configService.ConfigChanged += OnConfigChanged;
+        Closed += (_, _) =>
+        {
+            ThemeManager.ThemeChanged -= OnThemeChanged;
+            _configService.ConfigChanged -= OnConfigChanged;
+        };
 
         LoadFromConfig();
     }
 
-    private void OnThemeChanged(bool _)
+    private void OnThemeChanged(bool _) => ApplyOwnGlassDeferred();
+    private void OnConfigChanged(Models.AppConfig _) => ApplyOwnGlassDeferred();
+
+    private void ApplyOwnGlassDeferred()
     {
         if (_hwnd != IntPtr.Zero)
-            Dispatcher.BeginInvoke(() => ThemeManager.ApplyPopupGlass(this, roundedCorners: true, lightOpacity: 0.50, darkOpacity: 0.65));
+            Dispatcher.BeginInvoke(ApplyOwnGlassBackdrop);
+    }
+
+    private void ApplyOwnGlassBackdrop()
+    {
+        if (_hwnd == IntPtr.Zero) return;
+        var app = _configService.Current.Appearance;
+        Color tint = app.IsDarkTheme ? System.Windows.Media.Color.FromRgb(22, 26, 34) : System.Windows.Media.Colors.White;
+        double opacity = app.IsDarkTheme ? 0.65 : 0.50;
+        DwmGlassHelper.ApplyLiveAcrylic(this, roundedCorners: true, tint, opacity, app.EnableBackdropBlur, app.IsDarkTheme);
     }
 
     public void LoadFromConfig()

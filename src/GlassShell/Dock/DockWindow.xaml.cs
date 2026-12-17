@@ -106,6 +106,7 @@ public partial class DockWindow : Window, IDisposable
         RebuildDockItems();
     }
 
+    public bool IsBackdropVisibleForSelfTest => _backdropWindow.IsVisible;
     public DockContextMenuPopup ContextMenuPopupForSelfTest => _contextMenuPopup;
     public WindowPreviewPopup PreviewPopupForSelfTest => _previewPopup;
 
@@ -113,8 +114,8 @@ public partial class DockWindow : Window, IDisposable
     {
         if (_isSelfTest) return;
 
-        // Do NOT set Owner = _backdropWindow so DockBackdropWindow can freely hide over empty wallpaper
-        _backdropWindow.Show();
+        // Ensure backdrop HWND exists without showing a stray white box at default bounds
+        _backdropWindow.EnsureCreated();
         Show();
         EvaluateAutoHideAndOverlap();
     }
@@ -181,7 +182,9 @@ public partial class DockWindow : Window, IDisposable
             ? new SolidColorBrush(Color.FromArgb(52, 255, 255, 255))
             : new SolidColorBrush(Color.FromArgb(88, 255, 255, 255));
 
-        byte overlapAlpha = (byte)Math.Clamp((int)((cfg.Appearance.GlassOpacity + 0.16) * 255), 62, 200);
+        byte overlapAlpha = isDark
+            ? (byte)Math.Clamp((int)((cfg.Appearance.GlassOpacity + 0.10) * 255), 60, 140)
+            : (byte)Math.Clamp((int)(cfg.Appearance.GlassOpacity * 255), 34, 96);
         OverlapTintLayer.Background = isDark
             ? new SolidColorBrush(Color.FromArgb(overlapAlpha, 22, 27, 36))
             : new SolidColorBrush(Color.FromArgb(overlapAlpha, 245, 249, 255));
@@ -1200,9 +1203,7 @@ public partial class DockWindow : Window, IDisposable
             if (hideBackdrop)
             {
                 OverlapTintLayer.Visibility = Visibility.Collapsed;
-                _backdropWindow.SyncOverlapBounds(
-                    0, 0, 0, 0, appCfg.DockCornerRadius, false, 0,
-                    appCfg.IsDarkTheme, hideBackdrop: true, _hwnd, Array.Empty<RECT>(), false);
+                _backdropWindow.HideImmediate();
                 _lastOverlapSig = "HIDDEN";
                 return;
             }
