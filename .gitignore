@@ -1,0 +1,14 @@
+# Build & IDE artifacts
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.cache
+*.log
+selftest-report.json
+
+# OS & misc
+.DS_Store
+Thumbs.db
+desktop.ini

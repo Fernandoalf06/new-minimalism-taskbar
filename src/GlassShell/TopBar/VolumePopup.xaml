@@ -1,0 +1,88 @@
+<Window x:Class="GlassShell.TopBar.VolumePopup"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        SizeToContent="WidthAndHeight"
+        AllowsTransparency="False"
+        Background="Transparent"
+        Deactivated="Window_Deactivated"
+        KeyDown="Window_KeyDown">
+    <WindowChrome.WindowChrome>
+        <WindowChrome GlassFrameThickness="-1"
+                      CaptionHeight="0"
+                      CornerRadius="14"
+                      ResizeBorderThickness="0"/>
+    </WindowChrome.WindowChrome>
+
+    <Border Width="248"
+            Background="{DynamicResource ThemeSurfaceBrush}"
+            BorderBrush="{DynamicResource ThemeBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="14"
+            Padding="14,12">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,10">
+                <TextBlock Text="Sound Output"
+                           FontFamily="{StaticResource GlassFontFamily}"
+                           FontSize="12.5"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource ThemePrimaryInk}"
+                           VerticalAlignment="Center"/>
+                <TextBlock x:Name="PercentLabel"
+                           DockPanel.Dock="Right"
+                           HorizontalAlignment="Right"
+                           Text="50%"
+                           FontFamily="{StaticResource GlassFontFamily}"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource ThemeSecondaryInk}"
+                           VerticalAlignment="Center"/>
+            </DockPanel>
+
+            <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <Button x:Name="MuteButton"
+                        Grid.Column="0"
+                        Style="{StaticResource TopBarButtonStyle}"
+                        Width="28" Height="28"
+                        Padding="5"
+                        Margin="0,0,8,0"
+                        Click="MuteButton_Click"
+                        ToolTip="Toggle Mute">
+                    <Path x:Name="VolumeIconPath"
+                          Data="{StaticResource IconVolumeHigh}"
+                          Width="15" Height="15"
+                          Stretch="Uniform"
+                          Fill="{DynamicResource ThemePrimaryInk}"/>
+                </Button>
+
+                <Slider x:Name="VolumeSlider"
+                        Grid.Column="1"
+                        Style="{StaticResource GlassSliderStyle}"
+                        Minimum="0"
+                        Maximum="100"
+                        SmallChange="2"
+                        LargeChange="10"
+                        ValueChanged="VolumeSlider_ValueChanged"/>
+            </Grid>
+
+            <Rectangle Height="1" Fill="{DynamicResource ThemeDividerBrush}" Margin="0,0,0,6"/>
+
+            <Button Style="{StaticResource PopupMenuItemButtonStyle}"
+                    Padding="8,5"
+                    Click="SoundSettings_Click">
+                <StackPanel Orientation="Horizontal">
+                    <Path Data="{StaticResource IconSettings}" Width="13" Height="13" Stretch="Uniform" Fill="{DynamicResource ThemeSecondaryInk}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="Sound Settings..." FontSize="12" Foreground="{DynamicResource ThemeSecondaryInk}"/>
+                </StackPanel>
+            </Button>
+        </StackPanel>
+    </Border>
+</Window>

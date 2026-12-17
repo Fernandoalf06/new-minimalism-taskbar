@@ -1,0 +1,82 @@
+<UserControl x:Class="GlassShell.Dock.DockItemControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             SnapsToDevicePixels="False"
+             UseLayoutRounding="False">
+    <Grid x:Name="RootGrid" Background="Transparent" Cursor="Hand">
+        <!-- Vertical Divider Mode -->
+        <Border x:Name="DividerView"
+                Visibility="Collapsed"
+                Width="1"
+                Height="34"
+                Background="#42000000"
+                BorderBrush="#55FFFFFF"
+                BorderThickness="0,0,0.5,0"
+                Margin="6,0"
+                VerticalAlignment="Center"
+                Cursor="Arrow"/>
+
+        <!-- Icon Slot Mode (Start, App, Recycle Bin) -->
+        <Grid x:Name="IconSlotView" ClipToBounds="False">
+            <Grid x:Name="VisualTransformHost"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Bottom"
+                  Margin="0,0,0,8"
+                  RenderTransformOrigin="0.5,1.0">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform x:Name="IconScaleTransform" ScaleX="1" ScaleY="1"/>
+                        <TranslateTransform x:Name="IconTranslateTransform" X="0" Y="0"/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+
+                <!-- Start Button Squircle Badge -->
+                <Border x:Name="StartBadge"
+                        Visibility="Collapsed"
+                        Width="46"
+                        Height="46"
+                        CornerRadius="12"
+                        BorderBrush="#B8FFFFFF"
+                        BorderThickness="1">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#F2FFFFFF" Offset="0"/>
+                            <GradientStop Color="#D6E4F3FF" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="8" ShadowDepth="2" Opacity="0.18" Color="#0F172A"/>
+                    </Border.Effect>
+                    <Path Data="{StaticResource IconWindowsStart}"
+                          Width="22" Height="22"
+                          Stretch="Uniform"
+                          Fill="{StaticResource GlassAccentBrush}"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Center"/>
+                </Border>
+
+                <!-- App / Recycle Bin HD Icon Image (Fant scaling, no Aliased edge mode) -->
+                <Image x:Name="AppIconImage"
+                       Width="46"
+                       Height="46"
+                       Stretch="Uniform"
+                       RenderOptions.BitmapScalingMode="Fant">
+                    <Image.Effect>
+                        <DropShadowEffect BlurRadius="8" ShadowDepth="2" Opacity="0.20" Color="#0F172A"/>
+                    </Image.Effect>
+                </Image>
+            </Grid>
+
+            <!-- Active / Background Dot Indicator (centered below icon) -->
+            <Border x:Name="ActiveDot"
+                    Height="4.5"
+                    Width="4.5"
+                    CornerRadius="2.25"
+                    Background="#991C1E24"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom"
+                    Margin="0,0,0,1.5"
+                    Visibility="Collapsed"/>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,293 @@
+<Window x:Class="GlassShell.TopBar.PreferencesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="GlassShell Preferences"
+        Width="740"
+        Height="530"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="CanMinimize"
+        WindowStyle="None"
+        AllowsTransparency="False"
+        Background="Transparent">
+    <WindowChrome.WindowChrome>
+        <WindowChrome GlassFrameThickness="-1"
+                      CaptionHeight="38"
+                      CornerRadius="16"
+                      ResizeBorderThickness="0"/>
+    </WindowChrome.WindowChrome>
+
+    <Border Background="{DynamicResource ThemeSurfaceBrush}"
+            BorderBrush="{DynamicResource ThemeBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="16">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="210"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left Frosted Sidebar -->
+            <Border Grid.Column="0"
+                    Background="{DynamicResource ThemeSidebarBrush}"
+                    BorderBrush="{DynamicResource ThemeDividerBrush}"
+                    BorderThickness="0,0,1,0"
+                    CornerRadius="16,0,0,16"
+                    Padding="16,14">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,2,0,20">
+                        <Border Width="24" Height="24" CornerRadius="7" Background="{StaticResource GlassAccentBrush}" Margin="0,0,10,0">
+                            <Path Data="{StaticResource IconWindowsStart}" Width="13" Height="13" Stretch="Uniform" Fill="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <TextBlock Text="GlassShell" FontSize="14.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemePrimaryInk}" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <StackPanel DockPanel.Dock="Bottom">
+                        <Button Content="Restore Windows Taskbar"
+                                Style="{StaticResource PopupMenuItemButtonStyle}"
+                                Margin="0,0,0,4"
+                                Foreground="{StaticResource GlassAccentBrush}"
+                                FontWeight="Medium"
+                                Click="RestoreTaskbar_Click"/>
+                        <Button Content="Quit GlassShell"
+                                Style="{StaticResource PopupMenuItemButtonStyle}"
+                                Foreground="{StaticResource GlassDangerBrush}"
+                                FontWeight="Medium"
+                                Click="QuitApp_Click"/>
+                    </StackPanel>
+
+                    <StackPanel>
+                        <Button x:Name="NavGeneralBtn" Content="General &amp; Docking" Style="{StaticResource PopupMenuItemButtonStyle}" FontWeight="SemiBold" Margin="0,0,0,4" Click="NavGeneral_Click"/>
+                        <Button x:Name="NavAppearanceBtn" Content="Appearance &amp; Glass" Style="{StaticResource PopupMenuItemButtonStyle}" Margin="0,0,0,4" Click="NavAppearance_Click"/>
+                        <Button x:Name="NavDockBtn" Content="Dock &amp; Animation" Style="{StaticResource PopupMenuItemButtonStyle}" Margin="0,0,0,4" Click="NavDock_Click"/>
+                        <Button x:Name="NavConfigBtn" Content="Config &amp; Recovery" Style="{StaticResource PopupMenuItemButtonStyle}" Click="NavConfig_Click"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- Right Main Content -->
+            <Grid Grid.Column="1" Margin="24,14,22,20">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Title / Close Button -->
+                <DockPanel Grid.Row="0" Margin="0,0,0,16">
+                    <Button DockPanel.Dock="Right"
+                            WindowChrome.IsHitTestVisibleInChrome="True"
+                            Style="{StaticResource TopBarButtonStyle}"
+                            Width="28" Height="28"
+                            Click="Close_Click"
+                            ToolTip="Close">
+                        <Path Data="{StaticResource IconQuit}" Width="11" Height="11" Stretch="Uniform" Fill="{DynamicResource ThemeSecondaryInk}"/>
+                    </Button>
+                    <StackPanel>
+                        <TextBlock x:Name="SectionTitle" Text="General &amp; Docking" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                        <TextBlock x:Name="SectionSubtitle" Text="Configure taskbar replacement, tray icons, work area, and startup" FontSize="12" Foreground="{DynamicResource ThemeSecondaryInk}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </DockPanel>
+
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <Grid>
+                        <!-- Section 1: General -->
+                        <StackPanel x:Name="PanelGeneral" Visibility="Visible">
+                            <Border Background="{DynamicResource ThemeCardBrush}" CornerRadius="11" Padding="14,12" Margin="0,0,0,10">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkHideTaskbar" DockPanel.Dock="Right" Style="{StaticResource GlassToggleSwitchStyle}" VerticalAlignment="Center" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+                                    <StackPanel Margin="0,0,16,0">
+                                        <TextBlock Text="Hide Windows 11 Taskbar" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                                        <TextBlock Text="Hides Shell_TrayWnd while running and restores automatically on exit" FontSize="11.5" Foreground="{DynamicResource ThemeSecondaryInk}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource ThemeCardBrush}" CornerRadius="11" Padding="14,12" Margin="0,0,0,10">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkAutoHideOnMaximize" DockPanel.Dock="Right" Style="{StaticResource GlassToggleSwitchStyle}" VerticalAlignment="Center" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+                                    <StackPanel Margin="0,0,16,0">
+                                        <TextBlock Text="Auto-Hide TopBar &amp; Dock on Maximize" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                                        <TextBlock Text="Maximized windows fill the full screen; hover top or bottom edge to reveal with blur" FontSize="11.5" Foreground="{DynamicResource ThemeSecondaryInk}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource ThemeCardBrush}" CornerRadius="11" Padding="14,12" Margin="0,0,0,10">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkReserveWorkArea" DockPanel.Dock="Right" Style="{StaticResource GlassToggleSwitchStyle}" VerticalAlignment="Center" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+                                    <StackPanel Margin="0,0,16,0">
+                                        <TextBlock Text="Reserve Desktop Work Area (AppBar Mode)" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                                        <TextBlock Text="Maximized windows stop neatly below the top menu bar" FontSize="11.5" Foreground="{DynamicResource ThemeSecondaryInk}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource ThemeCardBrush}" CornerRadius="11" Padding="14,12" Margin="0,0,0,10">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkInlineTrayIcons" DockPanel.Dock="Right" Style="{StaticResource GlassToggleSwitchStyle}" VerticalAlignment="Center" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+                                    <StackPanel Margin="0,0,16,0">
+                                        <TextBlock Text="Show Background Tray Icons in TopBar" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                                        <TextBlock Text="Displays active background tray apps (e.g., Riot Vanguard, NVIDIA) inline" FontSize="11.5" Foreground="{DynamicResource ThemeSecondaryInk}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource ThemeCardBrush}" CornerRadius="11" Padding="14,12" Margin="0,0,0,10">
+                                <DockPanel>
+                                    <CheckBox x:Name="Chk24HourClock" DockPanel.Dock="Right" Style="{StaticResource GlassToggleSwitchStyle}" VerticalAlignment="Center" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+                                    <StackPanel Margin="0,0,16,0">
+                                        <TextBlock Text="24-Hour Clock" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                                        <TextBlock Text="Display 22:12 instead of 10:12 PM in the top status bar" FontSize="11.5" Foreground="{DynamicResource ThemeSecondaryInk}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource ThemeCardBrush}" CornerRadius="11" Padding="14,12">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkLaunchAtStartup" DockPanel.Dock="Right" Style="{StaticResource GlassToggleSwitchStyle}" VerticalAlignment="Center" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+                                    <StackPanel Margin="0,0,16,0">
+                                        <TextBlock Text="Launch at Windows Startup" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                                        <TextBlock Text="Automatically start GlassShell when you sign into Windows" FontSize="11.5" Foreground="{DynamicResource ThemeSecondaryInk}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Section 2: Appearance -->
+                        <StackPanel x:Name="PanelAppearance" Visibility="Collapsed">
+                            <Border Background="{DynamicResource ThemeCardBrush}" CornerRadius="11" Padding="14,12" Margin="0,0,0,10">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkDarkTheme" DockPanel.Dock="Right" Style="{StaticResource GlassToggleSwitchStyle}" VerticalAlignment="Center" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+                                    <StackPanel Margin="0,0,16,0">
+                                        <TextBlock Text="Dark Frosted Glass Theme" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                                        <TextBlock Text="Applies unified Dark Frosted Glass across TopBar, Dock, Control Center &amp; Popups" FontSize="11.5" Foreground="{DynamicResource ThemeSecondaryInk}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource ThemeCardBrush}" CornerRadius="11" Padding="14,12" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,6">
+                                        <TextBlock x:Name="LblGlassOpacity" DockPanel.Dock="Right" Text="26%" FontWeight="SemiBold" Foreground="{DynamicResource ThemeSecondaryInk}"/>
+                                        <TextBlock Text="Dock Glass Tint Opacity" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                                    </DockPanel>
+                                    <Slider x:Name="SliderGlassOpacity" Style="{StaticResource GlassSliderStyle}" Minimum="0.12" Maximum="0.75" SmallChange="0.02" LargeChange="0.05" ValueChanged="Slider_Changed"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource ThemeCardBrush}" CornerRadius="11" Padding="14,12" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,6">
+                                        <TextBlock x:Name="LblCornerRadius" DockPanel.Dock="Right" Text="20 px" FontWeight="SemiBold" Foreground="{DynamicResource ThemeSecondaryInk}"/>
+                                        <TextBlock Text="Dock Corner Radius" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                                    </DockPanel>
+                                    <Slider x:Name="SliderCornerRadius" Style="{StaticResource GlassSliderStyle}" Minimum="10" Maximum="28" SmallChange="1" LargeChange="2" ValueChanged="Slider_Changed"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource ThemeCardBrush}" CornerRadius="11" Padding="14,12">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkBackdropBlur" DockPanel.Dock="Right" Style="{StaticResource GlassToggleSwitchStyle}" VerticalAlignment="Center" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+                                    <StackPanel Margin="0,0,16,0">
+                                        <TextBlock Text="Windows 11 Live Acrylic Blur" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                                        <TextBlock Text="Applies real-time frosted wallpaper blur behind TopBar &amp; Dock" FontSize="11.5" Foreground="{DynamicResource ThemeSecondaryInk}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Section 3: Dock & Animation -->
+                        <StackPanel x:Name="PanelDock" Visibility="Collapsed">
+                            <Border Background="{DynamicResource ThemeCardBrush}" CornerRadius="11" Padding="14,10" Margin="0,0,0,10">
+                                <DockPanel>
+                                    <TextBlock x:Name="TxtRefreshRate" DockPanel.Dock="Right" Text="165 Hz" FontWeight="SemiBold" FontSize="12.5" Foreground="{StaticResource GlassAccentBrush}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Native Display Sync Rate" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource ThemeCardBrush}" CornerRadius="11" Padding="14,12" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,6">
+                                        <TextBlock x:Name="LblIconSize" DockPanel.Dock="Right" Text="46 px" FontWeight="SemiBold" Foreground="{DynamicResource ThemeSecondaryInk}"/>
+                                        <TextBlock Text="Dock Icon Size" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                                    </DockPanel>
+                                    <Slider x:Name="SliderIconSize" Style="{StaticResource GlassSliderStyle}" Minimum="34" Maximum="64" SmallChange="2" LargeChange="4" ValueChanged="Slider_Changed"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource ThemeCardBrush}" CornerRadius="11" Padding="14,12" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,6">
+                                        <TextBlock x:Name="LblMagScale" DockPanel.Dock="Right" Text="1.55x" FontWeight="SemiBold" Foreground="{DynamicResource ThemeSecondaryInk}"/>
+                                        <TextBlock Text="Magnification Strength" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                                    </DockPanel>
+                                    <Slider x:Name="SliderMagScale" Style="{StaticResource GlassSliderStyle}" Minimum="1.0" Maximum="2.0" SmallChange="0.05" LargeChange="0.1" ValueChanged="Slider_Changed"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource ThemeCardBrush}" CornerRadius="11" Padding="14,12" Margin="0,0,0,10">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkMagnification" DockPanel.Dock="Right" Style="{StaticResource GlassToggleSwitchStyle}" VerticalAlignment="Center" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+                                    <StackPanel Margin="0,0,16,0">
+                                        <TextBlock Text="macOS Wave Magnification" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                                        <TextBlock Text="Smooth cosine magnification wave synced to monitor refresh rate" FontSize="11.5" Foreground="{DynamicResource ThemeSecondaryInk}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource ThemeCardBrush}" CornerRadius="11" Padding="14,12" Margin="0,0,0,10">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkHoverPreview" DockPanel.Dock="Right" Style="{StaticResource GlassToggleSwitchStyle}" VerticalAlignment="Center" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+                                    <StackPanel Margin="0,0,16,0">
+                                        <TextBlock Text="Live Window Thumbnail Preview on Hover" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                                        <TextBlock Text="Shows hardware-accelerated live window previews above running icons" FontSize="11.5" Foreground="{DynamicResource ThemeSecondaryInk}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource ThemeCardBrush}" CornerRadius="11" Padding="14,12" Margin="0,0,0,10">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkBounce" DockPanel.Dock="Right" Style="{StaticResource GlassToggleSwitchStyle}" VerticalAlignment="Center" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+                                    <StackPanel Margin="0,0,16,0">
+                                        <TextBlock Text="Bounce Animation on Launch" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                                        <TextBlock Text="Icon bounces smoothly when launching an app" FontSize="11.5" Foreground="{DynamicResource ThemeSecondaryInk}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource ThemeCardBrush}" CornerRadius="11" Padding="14,12">
+                                <DockPanel>
+                                    <CheckBox x:Name="ChkRunningUnpinned" DockPanel.Dock="Right" Style="{StaticResource GlassToggleSwitchStyle}" VerticalAlignment="Center" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+                                    <StackPanel Margin="0,0,16,0">
+                                        <TextBlock Text="Show Open Unpinned Apps in Dock" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                                        <TextBlock Text="Automatically show running apps even if not in pinnedApps" FontSize="11.5" Foreground="{DynamicResource ThemeSecondaryInk}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Section 4: Config & Recovery -->
+                        <StackPanel x:Name="PanelConfig" Visibility="Collapsed">
+                            <Border Background="{DynamicResource ThemeCardBrush}" CornerRadius="11" Padding="14,12" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="Hot-Reload Configuration File" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}" Margin="0,0,0,4"/>
+                                    <TextBlock x:Name="TxtConfigPath" Text="config.json" FontSize="11.5" Foreground="{DynamicResource ThemeSecondaryInk}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="Open config.json" Style="{StaticResource PopupMenuItemButtonStyle}" Background="#1F007AFF" Foreground="{StaticResource GlassAccentBrush}" FontWeight="SemiBold" Margin="0,0,8,0" Click="OpenConfig_Click"/>
+                                        <Button Content="Reload Now" Style="{StaticResource PopupMenuItemButtonStyle}" Background="{DynamicResource ThemeHoverBrush}" Click="ReloadConfig_Click"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource ThemeCardBrush}" CornerRadius="11" Padding="14,12">
+                                <StackPanel>
+                                    <TextBlock Text="Drag &amp; Drop Tips + Taskbar Recovery" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}" Margin="0,0,0,4"/>
+                                    <TextBlock Text="• Drag .exe, .lnk, or folders onto the Dock to pin them; drag icons sideways to reorder live or upwards out of the Dock to remove.&#x0a;• Drag files onto Recycle Bin to delete, or onto an app icon to open with that app.&#x0a;• Emergency restore: run GlassShell.exe --restore-taskbar or restore-taskbar.ps1." FontSize="11.5" Foreground="{DynamicResource ThemeSecondaryInk}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

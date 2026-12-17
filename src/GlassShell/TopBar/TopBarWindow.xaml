@@ -1,0 +1,215 @@
+<Window x:Class="GlassShell.TopBar.TopBarWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="GlassShell TopBar"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Left="0"
+        Top="0"
+        Height="28">
+    <Border x:Name="BarSurface"
+            Background="#14FFFFFF"
+            BorderBrush="#52FFFFFF"
+            BorderThickness="0,0,0,1"
+            ClipToBounds="True">
+        <Grid>
+            <!-- Partial or Full Dynamic Frosted Tint Overlay (clipped strictly to overlapped windows or full on hover reveal) -->
+            <Border x:Name="OverlapTintLayer"
+                    Background="#48FFFFFF"
+                    IsHitTestVisible="False"
+                    Visibility="Collapsed"/>
+
+            <Grid Margin="10,0,10,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Left: Windows Logo + Active Foreground App -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="SystemMenuButton"
+                            Style="{StaticResource TopBarButtonStyle}"
+                            Padding="8,2"
+                            Margin="0,0,6,0"
+                            Click="SystemMenuButton_Click"
+                            ToolTip="Windows System Menu">
+                        <Path x:Name="SystemLogoPath"
+                              Data="{StaticResource IconWindowsStart}"
+                              Width="13.5" Height="13.5"
+                              Stretch="Uniform"
+                              Fill="{DynamicResource ThemePrimaryInk}"/>
+                    </Button>
+
+                    <TextBlock x:Name="ActiveAppText"
+                               Text="Desktop"
+                               FontFamily="{StaticResource GlassFontFamily}"
+                               FontSize="12.5"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource ThemePrimaryInk}"
+                               VerticalAlignment="Center"
+                               Margin="2,0,8,0"/>
+
+                    <TextBlock x:Name="ActiveWindowSubtitle"
+                               Text=""
+                               FontFamily="{StaticResource GlassFontFamily}"
+                               FontSize="12"
+                               Foreground="{DynamicResource ThemeSecondaryInk}"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis"
+                               MaxWidth="500"/>
+                </StackPanel>
+
+                <!-- Right: Inline Tray, Tray Chevron, Wi-Fi, Volume, Battery, Control Center, Clock, Notifications -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel x:Name="InlineTrayPanel"
+                                Orientation="Horizontal"
+                                VerticalAlignment="Center"
+                                Margin="0,0,2,0"/>
+
+                    <Button x:Name="TrayButton"
+                            Style="{StaticResource TopBarButtonStyle}"
+                            Padding="5,2"
+                            Margin="1,0"
+                            Click="TrayButton_Click"
+                            ToolTip="Background &amp; System Tray Apps">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path x:Name="TrayChevronPath"
+                                  Data="{StaticResource IconChevronUp}"
+                                  Width="10" Height="10"
+                                  Stretch="Uniform"
+                                  Fill="{DynamicResource ThemePrimaryInk}"
+                                  VerticalAlignment="Center"/>
+                            <TextBlock x:Name="TrayCountText"
+                                       Text=""
+                                       FontFamily="{StaticResource GlassFontFamily}"
+                                       FontSize="10.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeSecondaryInk}"
+                                       Margin="3,0,0,0"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Button x:Name="NetworkButton"
+                            Style="{StaticResource TopBarButtonStyle}"
+                            Padding="6,2"
+                            Margin="1,0"
+                            Click="NetworkButton_Click"
+                            MouseRightButtonUp="NetworkButton_RightClick"
+                            ToolTip="Network Status (Click for Quick Settings)">
+                        <Path x:Name="NetworkIconPath"
+                              Data="{StaticResource IconWifiConnected}"
+                              Width="14" Height="14"
+                              Stretch="Uniform"
+                              Fill="{DynamicResource ThemePrimaryInk}"/>
+                    </Button>
+
+                    <Button x:Name="VolumeButton"
+                            Style="{StaticResource TopBarButtonStyle}"
+                            Padding="6,2"
+                            Margin="1,0"
+                            Click="VolumeButton_Click"
+                            MouseWheel="VolumeButton_MouseWheel"
+                            ToolTip="Volume (Click for slider, scroll to adjust)">
+                        <Path x:Name="VolumeIconPath"
+                              Data="{StaticResource IconVolumeHigh}"
+                              Width="14" Height="14"
+                              Stretch="Uniform"
+                              Fill="{DynamicResource ThemePrimaryInk}"
+                              VerticalAlignment="Center"/>
+                    </Button>
+
+                    <Button x:Name="BatteryButton"
+                            Style="{StaticResource TopBarButtonStyle}"
+                            Padding="6,2"
+                            Margin="1,0"
+                            Click="BatteryButton_Click"
+                            ToolTip="Battery Status">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Grid Width="20" Height="11" Margin="0,0,5,0" VerticalAlignment="Center">
+                                <Border x:Name="BatteryOutline"
+                                        BorderBrush="{DynamicResource ThemePrimaryInk}"
+                                        BorderThickness="1.2"
+                                        CornerRadius="2.5"
+                                        Margin="0,0,2,0">
+                                    <Border x:Name="BatteryFillBar"
+                                            Background="{DynamicResource ThemePrimaryInk}"
+                                            HorizontalAlignment="Left"
+                                            CornerRadius="1"
+                                            Margin="1.2"
+                                            Width="12"/>
+                                </Border>
+                                <Border x:Name="BatteryCap"
+                                        Width="2" Height="5"
+                                        Background="{DynamicResource ThemePrimaryInk}"
+                                        CornerRadius="0,1,1,0"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center"/>
+                            </Grid>
+                            <Path x:Name="BatteryChargingBolt"
+                                  Data="{StaticResource IconChargingBolt}"
+                                  Width="8" Height="10"
+                                  Stretch="Uniform"
+                                  Fill="{StaticResource GlassAccentBrush}"
+                                  Margin="0,0,3,0"
+                                  Visibility="Collapsed"
+                                  VerticalAlignment="Center"/>
+                            <TextBlock x:Name="BatteryText"
+                                       Text="100%"
+                                       FontFamily="{StaticResource GlassFontFamily}"
+                                       FontSize="11.5"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource ThemePrimaryInk}"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Button x:Name="ControlCenterButton"
+                            Style="{StaticResource TopBarButtonStyle}"
+                            Padding="6,2"
+                            Margin="1,0"
+                            Click="ControlCenterButton_Click"
+                            ToolTip="Control Center">
+                        <Path x:Name="ControlCenterIconPath"
+                              Data="{StaticResource IconControlCenter}"
+                              Width="14" Height="14"
+                              Stretch="Uniform"
+                              Fill="{DynamicResource ThemePrimaryInk}"/>
+                    </Button>
+
+                    <Button x:Name="ClockButton"
+                            Style="{StaticResource TopBarButtonStyle}"
+                            Padding="8,2"
+                            Margin="1,0"
+                            Click="ClockButton_Click"
+                            ToolTip="Open Notification Center &amp; Calendar">
+                        <TextBlock x:Name="ClockText"
+                                   Text="Kam, 17 Des  22:12"
+                                   FontFamily="{StaticResource GlassFontFamily}"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource ThemePrimaryInk}"
+                                   VerticalAlignment="Center"/>
+                    </Button>
+
+                    <Button x:Name="NotificationButton"
+                            Style="{StaticResource TopBarButtonStyle}"
+                            Padding="6,2"
+                            Margin="1,0,0,0"
+                            Click="NotificationButton_Click"
+                            ToolTip="Notification Center">
+                        <Path x:Name="NotificationBellPath"
+                              Data="{StaticResource IconBell}"
+                              Width="12.5" Height="12.5"
+                              Stretch="Uniform"
+                              Fill="{DynamicResource ThemePrimaryInk}"/>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

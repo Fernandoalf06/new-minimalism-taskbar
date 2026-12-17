@@ -1,0 +1,106 @@
+{
+  "general": {
+    "hideWindowsTaskbar": true,
+    "reserveTopBarWorkArea": true,
+    "launchAtStartup": false,
+    "use24HourClock": true,
+    "clockLocale": "id-ID",
+    "showNotificationCenterButton": true,
+    "showBatteryWhenDesktop": false,
+    "showInlineTrayIcons": true,
+    "autoHideOnMaximize": true
+  },
+  "appearance": {
+    "theme": "light",
+    "glassOpacity": 0.26,
+    "topBarGlassOpacity": 0.28,
+    "borderOpacity": 0.56,
+    "dockCornerRadius": 20,
+    "dockBottomMargin": 12,
+    "topBarHeight": 28,
+    "enableBackdropBlur": true
+  },
+  "dock": {
+    "iconSize": 46,
+    "iconSpacing": 8,
+    "magnificationEnabled": true,
+    "magnificationScale": 1.55,
+    "magnificationRadius": 140,
+    "bounceOnLaunch": true,
+    "showRunningUnpinnedApps": true,
+    "showRecycleBin": true,
+    "showHoverWindowPreview": true
+  },
+  "pinnedApps": [
+    {
+      "id": "file-explorer",
+      "name": "File Explorer",
+      "target": "explorer.exe",
+      "fallbackTarget": "C:\\Windows\\explorer.exe",
+      "arguments": "",
+      "iconPath": "",
+      "processNames": [ "explorer" ],
+      "windowClass": "CabinetWClass"
+    },
+    {
+      "id": "whatsapp",
+      "name": "WhatsApp",
+      "target": "shell:AppsFolder\\5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App",
+      "fallbackTarget": "",
+      "arguments": "",
+      "iconPath": "",
+      "processNames": [ "WhatsApp", "WhatsApp.Root" ],
+      "windowClass": ""
+    },
+    {
+      "id": "microsoft-edge",
+      "name": "Microsoft Edge",
+      "target": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+      "fallbackTarget": "shell:AppsFolder\\MSEdge",
+      "arguments": "",
+      "iconPath": "",
+      "processNames": [ "msedge" ],
+      "windowClass": ""
+    },
+    {
+      "id": "discord",
+      "name": "Discord",
+      "target": "%LOCALAPPDATA%\\Discord\\Update.exe",
+      "fallbackTarget": "shell:AppsFolder\\com.squirrel.Discord.Discord",
+      "arguments": "--processStart Discord.exe",
+      "iconPath": "%LOCALAPPDATA%\\Discord\\app.ico",
+      "processNames": [ "Discord" ],
+      "windowClass": ""
+    },
+    {
+      "id": "steam",
+      "name": "Steam",
+      "target": "C:\\Program Files (x86)\\Steam\\steam.exe",
+      "fallbackTarget": "",
+      "arguments": "",
+      "iconPath": "",
+      "processNames": [ "steam", "steamwebhelper" ],
+      "windowClass": ""
+    },
+    {
+      "id": "cyberspace",
+      "name": "Cyberspace",
+      "target": "C:\\Program Files\\CyberSpace\\CyberSpace.exe",
+      "fallbackTarget": "shell:AppsFolder\\com.cyberspace.app",
+      "arguments": "",
+      "iconPath": "",
+      "processNames": [ "CyberSpace" ],
+      "windowClass": ""
+    },
+    {
+      "id": "spotify",
+      "name": "Spotify",
+      "target": "%APPDATA%\\Spotify\\Spotify.exe",
+      "fallbackTarget": "",
+      "arguments": "",
+      "iconPath": "",
+      "processNames": [ "Spotify" ],
+      "windowClass": ""
+    }
+  ]
+}

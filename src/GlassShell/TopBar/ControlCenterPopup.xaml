@@ -1,0 +1,166 @@
+<Window x:Class="GlassShell.TopBar.ControlCenterPopup"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        SizeToContent="WidthAndHeight"
+        AllowsTransparency="False"
+        Background="Transparent"
+        Deactivated="Window_Deactivated"
+        KeyDown="Window_KeyDown">
+    <WindowChrome.WindowChrome>
+        <WindowChrome GlassFrameThickness="-1"
+                      CaptionHeight="0"
+                      CornerRadius="16"
+                      ResizeBorderThickness="0"/>
+    </WindowChrome.WindowChrome>
+
+    <Border Width="318"
+            Background="{DynamicResource ThemeSurfaceBrush}"
+            BorderBrush="{DynamicResource ThemeBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="16"
+            Padding="12">
+        <StackPanel>
+            <!-- Top Row: Connectivity Card + Quick Tiles -->
+            <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Left Card: Wi-Fi, Bluetooth, Theme -->
+                <Border Grid.Column="0"
+                        Background="{DynamicResource ThemeCardBrush}"
+                        BorderBrush="{DynamicResource ThemeBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="8">
+                    <StackPanel>
+                        <Button Style="{StaticResource PopupMenuItemButtonStyle}" Padding="4,4" Click="Wifi_Click" Margin="0,0,0,4">
+                            <StackPanel Orientation="Horizontal">
+                                <Border x:Name="WifiBadge" Width="26" Height="26" CornerRadius="13" Background="{StaticResource GlassAccentBrush}" Margin="0,0,8,0">
+                                    <Path x:Name="WifiIcon" Data="{StaticResource IconWifiConnected}" Width="13" Height="13" Stretch="Uniform" Fill="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Wi-Fi" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                                    <TextBlock x:Name="WifiStatusText" Text="Connected" FontSize="10" Foreground="{DynamicResource ThemeSecondaryInk}" TextTrimming="CharacterEllipsis" MaxWidth="92"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Button>
+
+                        <Button Style="{StaticResource PopupMenuItemButtonStyle}" Padding="4,4" Click="Bluetooth_Click" Margin="0,0,0,4">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="26" Height="26" CornerRadius="13" Background="{StaticResource GlassAccentBrush}" Margin="0,0,8,0">
+                                    <Path Data="{StaticResource IconBluetooth}" Width="13" Height="13" Stretch="Uniform" Fill="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Bluetooth" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                                    <TextBlock Text="Settings" FontSize="10" Foreground="{DynamicResource ThemeSecondaryInk}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Button>
+
+                        <Button Style="{StaticResource PopupMenuItemButtonStyle}" Padding="4,4" Click="ToggleTheme_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Border x:Name="ThemeBadge" Width="26" Height="26" CornerRadius="13" Background="{DynamicResource ThemeToggleOffTrack}" Margin="0,0,8,0">
+                                    <Path x:Name="ThemeIcon" Data="{StaticResource IconSun}" Width="13" Height="13" Stretch="Uniform" Fill="{DynamicResource ThemePrimaryInk}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Glass Theme" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                                    <TextBlock x:Name="ThemeLabel" Text="Light Glass" FontSize="10" Foreground="{DynamicResource ThemeSecondaryInk}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- Right Grid: 4 Quick Action Tiles -->
+                <Grid Grid.Column="2">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="8"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Row="0" Grid.Column="0" Background="{DynamicResource ThemeCardBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="12">
+                        <Button Style="{StaticResource PopupMenuItemButtonStyle}" HorizontalContentAlignment="Center" Click="Notifications_Click" ToolTip="Notification Center">
+                            <StackPanel HorizontalAlignment="Center">
+                                <Path Data="{StaticResource IconBell}" Width="16" Height="16" Stretch="Uniform" Fill="{DynamicResource ThemePrimaryInk}" HorizontalAlignment="Center" Margin="0,0,0,4"/>
+                                <TextBlock Text="Alerts" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemePrimaryInk}" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </Border>
+
+                    <Border Grid.Row="0" Grid.Column="2" Background="{DynamicResource ThemeCardBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="12">
+                        <Button Style="{StaticResource PopupMenuItemButtonStyle}" HorizontalContentAlignment="Center" Click="TaskManager_Click" ToolTip="Task Manager">
+                            <StackPanel HorizontalAlignment="Center">
+                                <Path Data="{StaticResource IconTaskManager}" Width="16" Height="16" Stretch="Uniform" Fill="{DynamicResource ThemePrimaryInk}" HorizontalAlignment="Center" Margin="0,0,0,4"/>
+                                <TextBlock Text="Activity" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemePrimaryInk}" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </Border>
+
+                    <Border Grid.Row="2" Grid.Column="0" Background="{DynamicResource ThemeCardBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="12">
+                        <Button Style="{StaticResource PopupMenuItemButtonStyle}" HorizontalContentAlignment="Center" Click="Lock_Click" ToolTip="Lock Screen">
+                            <StackPanel HorizontalAlignment="Center">
+                                <Path Data="{StaticResource IconLock}" Width="15" Height="15" Stretch="Uniform" Fill="{DynamicResource ThemePrimaryInk}" HorizontalAlignment="Center" Margin="0,0,0,4"/>
+                                <TextBlock Text="Lock" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemePrimaryInk}" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </Border>
+
+                    <Border Grid.Row="2" Grid.Column="2" Background="{DynamicResource ThemeCardBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="12">
+                        <Button Style="{StaticResource PopupMenuItemButtonStyle}" HorizontalContentAlignment="Center" Click="Preferences_Click" ToolTip="GlassShell Preferences">
+                            <StackPanel HorizontalAlignment="Center">
+                                <Path Data="{StaticResource IconSliders}" Width="15" Height="15" Stretch="Uniform" Fill="{DynamicResource ThemePrimaryInk}" HorizontalAlignment="Center" Margin="0,0,0,4"/>
+                                <TextBlock Text="Prefs" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemePrimaryInk}" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </Border>
+                </Grid>
+            </Grid>
+
+            <!-- Sound Card -->
+            <Border Background="{DynamicResource ThemeCardBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="10,8" Margin="0,0,0,10">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,4">
+                        <TextBlock x:Name="SoundPercentText" DockPanel.Dock="Right" Text="50%" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeSecondaryInk}"/>
+                        <TextBlock Text="Sound" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                    </DockPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0" Style="{StaticResource TopBarButtonStyle}" Width="26" Height="26" Padding="5" Margin="0,0,8,0" Click="Mute_Click">
+                            <Path x:Name="SoundIcon" Data="{StaticResource IconVolumeHigh}" Width="14" Height="14" Stretch="Uniform" Fill="{DynamicResource ThemePrimaryInk}"/>
+                        </Button>
+                        <Slider x:Name="SoundSlider" Grid.Column="1" Style="{StaticResource GlassSliderStyle}" Minimum="0" Maximum="100" ValueChanged="SoundSlider_ValueChanged"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Background Tray Summary Bar -->
+            <Border Background="{DynamicResource ThemeCardBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="4">
+                <Button Style="{StaticResource PopupMenuItemButtonStyle}" Padding="8,6" Click="OpenTray_Click">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="Open ›" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource GlassAccentBrush}" VerticalAlignment="Center"/>
+                        <StackPanel>
+                            <TextBlock Text="Background &amp; Tray Apps" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                            <TextBlock x:Name="TraySummaryText" Text="Riot Vanguard, NVIDIA Settings..." FontSize="10.5" Foreground="{DynamicResource ThemeSecondaryInk}" TextTrimming="CharacterEllipsis" MaxWidth="200"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Button>
+            </Border>
+        </StackPanel>
+    </Border>
+</Window>
