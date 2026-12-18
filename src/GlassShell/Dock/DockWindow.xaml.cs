@@ -204,7 +204,7 @@ public partial class DockWindow : Window, IDisposable
     {
         if (_isSelfTest) return;
 
-        bool autoHide = _configService.Current.General.AutoHideOnMaximize && _overlapService.HasMaximizedWindow;
+        bool autoHide = _configService.Current.General.AutoHideOnMaximize && _overlapService.HasBottomDockingWindow;
         if (autoHide)
         {
             if (!_edgePollTimer.IsEnabled)
@@ -236,7 +236,7 @@ public partial class DockWindow : Window, IDisposable
 
     private void EdgePollTimer_Tick(object? sender, EventArgs e)
     {
-        if (!_configService.Current.General.AutoHideOnMaximize || !_overlapService.HasMaximizedWindow || _isFullscreen)
+        if (!_configService.Current.General.AutoHideOnMaximize || !_overlapService.HasBottomDockingWindow || _isFullscreen)
         {
             _hoverRevealed = false;
             return;
@@ -1217,7 +1217,7 @@ public partial class DockWindow : Window, IDisposable
             int heightPx = Math.Max(4, (int)Math.Round(DockPillBorder.ActualHeight * dpi.DpiScaleY) - 2);
 
             var pillRectPx = new RECT { Left = leftPx, Top = topPx, Right = leftPx + widthPx, Bottom = topPx + heightPx };
-            bool forceFullBlur = cfg.General.AutoHideOnMaximize && _overlapService.HasMaximizedWindow && _hoverRevealed;
+            bool forceFullBlur = cfg.General.AutoHideOnMaximize && _overlapService.HasBottomDockingWindow && _hoverRevealed;
             var overlapsPx = forceFullBlur ? new List<RECT>() : _overlapService.ComputeLocalOverlaps(pillRectPx);
 
             string overlapSig = forceFullBlur

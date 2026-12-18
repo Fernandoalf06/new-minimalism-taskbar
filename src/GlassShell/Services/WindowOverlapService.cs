@@ -35,7 +35,9 @@ public sealed class WindowOverlapService : IDisposable
     private bool _renderHooked;
     private string _lastSignature = string.Empty;
 
-    public bool HasMaximizedWindow { get; private set; }
+    public bool HasTopDockingWindow { get; private set; }
+    public bool HasBottomDockingWindow { get; private set; }
+    public bool HasMaximizedWindow => HasTopDockingWindow || HasBottomDockingWindow;
     public IReadOnlyList<RECT> VisibleWindowRectsPx { get; private set; } = Array.Empty<RECT>();
 
     public event Action? StateChanged;
@@ -159,11 +161,17 @@ public sealed class WindowOverlapService : IDisposable
         try
         {
             var rects = new List<RECT>(16);
-            bool anyMaximized = false;
+            bool anyTopDock = false;
+            bool anyBottomDock = false;
 
             var primaryMon = NativeMethods.MonitorFromPoint(new POINT { X = 1, Y = 1 }, NativeMethods.MONITOR_DEFAULTTOPRIMARY);
             var mi = new MONITORINFO { cbSize = (uint)Marshal.SizeOf<MONITORINFO>() };
             bool hasPrimaryMi = NativeMethods.GetMonitorInfo(primaryMon, ref mi);
+
+            int topThresholdPx = hasPrimaryMi ? Math.Max(mi.rcMonitor.Top + 6, mi.rcWork.Top + 6) : 6;
+            int bottomThresholdPx = hasPrimaryMi ? mi.rcMonitor.Bottom - 68 : 1012;
+            int monWidth = hasPrimaryMi ? mi.rcMonitor.Width : 1920;
+            int monHeight = hasPrimaryMi ? mi.rcMonitor.Height : 1080;
 
             NativeMethods.EnumWindows((hwnd, _) =>
             {
@@ -201,17 +209,40 @@ public sealed class WindowOverlapService : IDisposable
 
                 rects.Add(rc);
 
-                if (NativeMethods.IsZoomed(hwnd))
+                bool onPrimary = !hasPrimaryMi || IntersectsMonitor(rc, mi.rcMonitor);
+                if (onPrimary)
                 {
-                    if (!hasPrimaryMi || IntersectsMonitor(rc, mi.rcMonitor))
-                        anyMaximized = true;
+                    if (NativeMethods.IsZoomed(hwnd))
+                    {
+                        anyTopDock = true;
+                        anyBottomDock = true;
+                    }
+                    else if (!_isMoveSizeActive)
+                    {
+                        bool touchesTop = rc.Top <= topThresholdPx;
+                        bool touchesBottom = rc.Bottom >= bottomThresholdPx;
+                        bool fullHeightSnap = touchesTop && touchesBottom;
+                        bool largeTileSnap = rc.Width >= monWidth * 0.42 && rc.Height >= monHeight * 0.42;
+
+                        if (fullHeightSnap || (largeTileSnap && touchesTop))
+                            anyTopDock = true;
+                        if (fullHeightSnap || (largeTileSnap && touchesBottom))
+                            anyBottomDock = true;
+                    }
                 }
 
                 return true;
             }, IntPtr.Zero);
 
+            if (_isMoveSizeActive)
+            {
+                // Keep existing dock/auto-hide state steady mid-drag so dragging doesn't flicker
+                anyTopDock = HasTopDockingWindow;
+                anyBottomDock = HasBottomDockingWindow;
+            }
+
             var sbSig = new StringBuilder(256);
-            sbSig.Append(anyMaximized ? '1' : '0');
+            sbSig.Append(anyTopDock ? '1' : '0').Append(anyBottomDock ? '1' : '0');
             foreach (var r in rects)
             {
                 sbSig.Append('|').Append(r.Left).Append(',').Append(r.Top).Append(',').Append(r.Right).Append(',').Append(r.Bottom);
@@ -221,7 +252,8 @@ public sealed class WindowOverlapService : IDisposable
             if (forceNotify || sig != _lastSignature)
             {
                 _lastSignature = sig;
-                HasMaximizedWindow = anyMaximized;
+                HasTopDockingWindow = anyTopDock;
+                HasBottomDockingWindow = anyBottomDock;
                 VisibleWindowRectsPx = rects;
                 StateChanged?.Invoke();
             }

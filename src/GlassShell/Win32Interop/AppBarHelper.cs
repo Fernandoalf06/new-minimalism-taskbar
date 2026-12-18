@@ -15,6 +15,7 @@ public sealed class AppBarHelper : IDisposable
     private bool _isRegistered;
     private double _desiredHeightDip;
     private bool _syncWpfBoundsOnPosChanged = true;
+    private readonly Dictionary<IntPtr, int> _pushedSnappedOriginalTopPx = new();
 
     public event Action<bool>? FullscreenStateChanged;
     public bool IsFullscreenActive { get; private set; }
@@ -126,22 +127,22 @@ public sealed class AppBarHelper : IDisposable
     }
 
     /// <summary>
-    /// Ensures all visible maximized windows (including Electron/Chromium apps) snap cleanly
-    /// to the current primary monitor work area right after AppBar registration/unregistration.
+    /// Ensures all visible maximized AND top-snapped split-screen windows (including Electron/Chromium apps)
+    /// snap cleanly below TopBar on hover reveal and return cleanly to Y=0 when TopBar hides.
     /// </summary>
-    public void SyncMaximizedWindowsToCurrentWorkArea()
+    public void SyncMaximizedWindowsToCurrentWorkArea(bool pushingDown)
     {
-        SyncMaximizedWindowsOnce();
+        SyncMaximizedAndSnappedOnce(pushingDown, clearSnappedMapAfterRestore: false);
 
         // Schedule a brief follow-up pass so Chromium/Electron windows finish settling after SPI_GETWORKAREA updates
         _window.Dispatcher.BeginInvoke(async () =>
         {
             await Task.Delay(65);
-            SyncMaximizedWindowsOnce();
+            SyncMaximizedAndSnappedOnce(pushingDown, clearSnappedMapAfterRestore: true);
         });
     }
 
-    private static void SyncMaximizedWindowsOnce()
+    private void SyncMaximizedAndSnappedOnce(bool pushingDown, bool clearSnappedMapAfterRestore)
     {
         try
         {
@@ -153,10 +154,13 @@ public sealed class AppBarHelper : IDisposable
 
             uint ownPid = (uint)Environment.ProcessId;
             var primaryMon = NativeMethods.MonitorFromPoint(new POINT { X = 1, Y = 1 }, NativeMethods.MONITOR_DEFAULTTOPRIMARY);
+            var mi = new MONITORINFO { cbSize = (uint)Marshal.SizeOf<MONITORINFO>() };
+            bool hasMi = NativeMethods.GetMonitorInfo(primaryMon, ref mi);
+            int monHeight = hasMi ? mi.rcMonitor.Height : 1080;
 
             NativeMethods.EnumWindows((hwnd, _) =>
             {
-                if (!NativeMethods.IsWindowVisible(hwnd) || NativeMethods.IsIconic(hwnd) || !NativeMethods.IsZoomed(hwnd))
+                if (!NativeMethods.IsWindowVisible(hwnd) || NativeMethods.IsIconic(hwnd))
                     return true;
 
                 long exStyle = NativeMethods.GetWindowLongPtr(hwnd, NativeMethods.GWL_EXSTYLE).ToInt64();
@@ -196,20 +200,62 @@ public sealed class AppBarHelper : IDisposable
                 int padR = Math.Max(0, winRc.Right - extRc.Right);
                 int padB = Math.Max(0, winRc.Bottom - extRc.Bottom);
 
-                if (Math.Abs(extRc.Top - workArea.Top) > 1 || Math.Abs(extRc.Bottom - workArea.Bottom) > 1)
+                if (NativeMethods.IsZoomed(hwnd))
                 {
-                    NativeMethods.SetWindowPos(
-                        hwnd,
-                        IntPtr.Zero,
-                        workArea.Left - padL,
-                        workArea.Top - padT,
-                        workArea.Width + padL + padR,
-                        workArea.Height + padT + padB,
-                        NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_ASYNCWINDOWPOS);
+                    if (Math.Abs(extRc.Top - workArea.Top) > 1 || Math.Abs(extRc.Bottom - workArea.Bottom) > 1)
+                    {
+                        NativeMethods.SetWindowPos(
+                            hwnd,
+                            IntPtr.Zero,
+                            workArea.Left - padL,
+                            workArea.Top - padT,
+                            workArea.Width + padL + padR,
+                            workArea.Height + padT + padB,
+                            NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_ASYNCWINDOWPOS);
+                    }
+                    return true;
+                }
+
+                // Handle non-zoomed snapped/split-screen windows touching the top edge
+                if (pushingDown)
+                {
+                    if (extRc.Top < workArea.Top - 1 && extRc.Height >= monHeight * 0.42)
+                    {
+                        _pushedSnappedOriginalTopPx.TryAdd(hwnd, extRc.Top);
+                        int newExtHeight = Math.Max(120, extRc.Bottom - workArea.Top);
+                        NativeMethods.SetWindowPos(
+                            hwnd,
+                            IntPtr.Zero,
+                            extRc.Left - padL,
+                            workArea.Top - padT,
+                            extRc.Width + padL + padR,
+                            newExtHeight + padT + padB,
+                            NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_ASYNCWINDOWPOS);
+                    }
+                }
+                else if (_pushedSnappedOriginalTopPx.TryGetValue(hwnd, out int origTopPx))
+                {
+                    if (Math.Abs(extRc.Top - origTopPx) > 1)
+                    {
+                        int newExtHeight = Math.Max(120, extRc.Bottom - origTopPx);
+                        NativeMethods.SetWindowPos(
+                            hwnd,
+                            IntPtr.Zero,
+                            extRc.Left - padL,
+                            origTopPx - padT,
+                            extRc.Width + padL + padR,
+                            newExtHeight + padT + padB,
+                            NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_ASYNCWINDOWPOS);
+                    }
                 }
 
                 return true;
             }, IntPtr.Zero);
+
+            if (!pushingDown && clearSnappedMapAfterRestore)
+            {
+                _pushedSnappedOriginalTopPx.Clear();
+            }
         }
         catch { }
     }

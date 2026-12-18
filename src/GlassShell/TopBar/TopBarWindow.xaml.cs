@@ -193,7 +193,7 @@ public partial class TopBarWindow : Window, IDisposable
     {
         if (_isSelfTest) return;
 
-        bool autoHide = _configService.Current.General.AutoHideOnMaximize && _overlapService.HasMaximizedWindow;
+        bool autoHide = _configService.Current.General.AutoHideOnMaximize && _overlapService.HasTopDockingWindow;
         if (autoHide)
         {
             if (!_edgePollTimer.IsEnabled)
@@ -214,7 +214,7 @@ public partial class TopBarWindow : Window, IDisposable
                 {
                     _appBarHelper?.Unregister();
                 }
-                _appBarHelper?.SyncMaximizedWindowsToCurrentWorkArea();
+                _appBarHelper?.SyncMaximizedWindowsToCurrentWorkArea(pushingDown: shouldReveal);
             }
         }
         else
@@ -228,7 +228,7 @@ public partial class TopBarWindow : Window, IDisposable
             {
                 _isWorkAreaPushedDown = false;
                 SyncAppBarRegistration(_configService.Current);
-                _appBarHelper?.SyncMaximizedWindowsToCurrentWorkArea();
+                _appBarHelper?.SyncMaximizedWindowsToCurrentWorkArea(pushingDown: false);
             }
         }
 
@@ -247,7 +247,7 @@ public partial class TopBarWindow : Window, IDisposable
 
     private void EdgePollTimer_Tick(object? sender, EventArgs e)
     {
-        if (!_configService.Current.General.AutoHideOnMaximize || !_overlapService.HasMaximizedWindow || _isFullscreen)
+        if (!_configService.Current.General.AutoHideOnMaximize || !_overlapService.HasTopDockingWindow || _isFullscreen)
         {
             _hoverRevealed = false;
             return;
@@ -363,7 +363,7 @@ public partial class TopBarWindow : Window, IDisposable
         int heightPx = (int)Math.Round(Height * dpi.DpiScaleY);
 
         var barRectPx = new RECT { Left = leftPx, Top = topPx, Right = leftPx + widthPx, Bottom = topPx + heightPx };
-        bool forceFullBlur = cfg.General.AutoHideOnMaximize && _overlapService.HasMaximizedWindow && _hoverRevealed;
+        bool forceFullBlur = cfg.General.AutoHideOnMaximize && _overlapService.HasTopDockingWindow && _hoverRevealed;
         var overlapsPx = forceFullBlur ? new List<RECT>() : _overlapService.ComputeLocalOverlaps(barRectPx);
 
         if (forceFullBlur)
@@ -627,7 +627,7 @@ public partial class TopBarWindow : Window, IDisposable
         {
             _isWorkAreaPushedDown = false;
             _appBarHelper?.Unregister();
-            _appBarHelper?.SyncMaximizedWindowsToCurrentWorkArea();
+            _appBarHelper?.SyncMaximizedWindowsToCurrentWorkArea(pushingDown: false);
         }
         _appBarHelper?.Dispose();
         _appBarHelper = null;
