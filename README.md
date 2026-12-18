@@ -1,6 +1,61 @@
-# GlassShell — Windows 11 macOS-Inspired Frosted Glass Desktop Shell
+<div align="center">
 
-**GlassShell** adalah pengganti taskbar bawaan Windows 11 yang ringan, minimalis, dan terinspirasi dari **macOS Big Sur / Sonoma** dengan gaya visual **Frosted Glass (Glassmorphism)** (mendukung mode **Light Glass** & **Dark Glass**). Dibangun menggunakan **C# / .NET 8 (WPF)** dengan integrasi penuh ke **Win32 API, DWM, Shell32, GDI Regions, dan CoreAudio COM** tanpa ketergantungan NuGet pihak ketiga.
+<img src="docs/assets/logo.svg" alt="GlassShell Logo" width="128" height="128" />
+
+# GlassShell
+
+**Windows 11 macOS-Inspired Frosted Glass Desktop Shell**
+
+[![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![Windows 11](https://img.shields.io/badge/Windows-11-0078D6?style=for-the-badge&logo=windows11&logoColor=white)](https://www.microsoft.com/windows)
+[![WPF + Win32](https://img.shields.io/badge/UI-WPF%20%2B%20Win32%20DWM-0EA5E9?style=for-the-badge)](#arsitektur--teknologi)
+[![Refresh Rate Sync](https://img.shields.io/badge/Motion-Up%20to%20165Hz%20Sync-10B981?style=for-the-badge)](#fitur-utama)
+[![Zero Dependencies](https://img.shields.io/badge/NuGet-Zero%20Dependencies-6366F1?style=for-the-badge)](#arsitektur--teknologi)
+
+Pengganti taskbar bawaan Windows 11 yang ringan, minimalis, dan terinspirasi dari **macOS Big Sur / Sonoma** dengan efek **Frosted Glassmorphism** adaptif, **165 Hz hardware-synced animation**, **per-pixel partial blur**, dan integrasi native **Win32 API / DWM / CoreAudio COM** tanpa ketergantungan NuGet pihak ketiga.
+
+<br />
+
+<img src="docs/assets/preview-light.png" alt="GlassShell Light Frosted Glass Showcase" width="100%" />
+
+</div>
+
+---
+
+## Preview & Gallery
+
+<table>
+  <tr>
+    <th width="50%">Light Frosted Glass Mode</th>
+    <th width="50%">Dark Frosted Glass + Control Center</th>
+  </tr>
+  <tr>
+    <td>
+      <img src="docs/assets/preview-light.png" alt="Light Frosted Glass Mode" width="100%" />
+    </td>
+    <td>
+      <img src="docs/assets/preview-dark.png" alt="Dark Frosted Glass Mode & Control Center" width="100%" />
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <sub>Top Menu Bar transparan dengan logo Windows, nama app aktif, tray & status Wi-Fi/Audio/Baterai, serta Floating Glass Dock dengan ikon HD native 256x256.</sub>
+    </td>
+    <td>
+      <sub>Tema Dark Frosted Glass menyeluruh dari TopBar, Control Center bergaya Big Sur (Wi-Fi, Volume slider, Dark Glass toggle), hingga Dock dengan indikator aktif putih.</sub>
+    </td>
+  </tr>
+</table>
+
+<div align="center">
+
+### Dynamic Per-Pixel Partial Blur & Context Menu
+
+<img src="docs/assets/preview-blur-features.png" alt="Dynamic Per-Pixel Partial Blur and Dock Context Menu" width="88%" />
+
+<sub>Saat jendela aplikasi digeser sebagian melewati Dock atau TopBar, hanya area yang tertutup jendela yang otomatis mem-blur dengan Acrylic sementara area di atas wallpaper kosong tetap sebening kaca. Klik kanan menghadirkan menu cepat termasuk <b>Close Window</b> dan <b>End Task</b>.</sub>
+
+</div>
 
 ---
 
