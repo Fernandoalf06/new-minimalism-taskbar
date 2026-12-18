@@ -167,6 +167,8 @@ Bagian ini mendokumentasikan akar masalah dari bug-bug sebelumnya agar tidak per
 5. **Selalu jaga `_syncWpfBoundsOnPosChanged = false` saat auto-hide aktif:**
    - `ABN_POSCHANGED` di `AppBarHelper` tidak boleh mereset `TopBarWindow.Top = 0` saat TopBar sedang bersembunyi atau slide.
 6. **Gunakan `WH_MOUSE_LL` (`GlobalMouseHook`) untuk semua popup `WS_EX_NOACTIVATE` & `Stopwatch.GetTimestamp()` untuk animasi 165Hz+.**
+7. **Jangan pernah menahan status fullscreen hanya dari `ABN_FULLSCREENAPP`:**
+   - Saat AppBar dilepas (`ABM_REMOVE` karena `AutoHideOnMaximize`), Windows tidak lagi mengirim `ABN_FULLSCREENAPP(0)` ketika mode fullscreen berakhir — akibatnya `_isFullscreen` bisa terkunci `true` selamanya (`Top = -28` & `HWND_BOTTOM`). `WindowOverlapService.IsFullscreenActive` menghitung status fullscreen secara langsung & *self-healing* via foreground handle + `WS_CAPTION` + `SHQueryUserNotificationState`, disertai pemulihan otomatis pada timer guard (1.5s), `DisplaySettingsChanged`, `PowerModeChanged`, dan `SessionSwitch`.
 
 ---
 

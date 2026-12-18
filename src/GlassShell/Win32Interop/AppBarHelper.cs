@@ -17,8 +17,7 @@ public sealed class AppBarHelper : IDisposable
     private bool _syncWpfBoundsOnPosChanged = true;
     private readonly Dictionary<IntPtr, int> _pushedSnappedOriginalTopPx = new();
 
-    public event Action<bool>? FullscreenStateChanged;
-    public bool IsFullscreenActive { get; private set; }
+    public event Action? FullscreenHintReceived;
 
     public AppBarHelper(Window window)
     {
@@ -87,7 +86,7 @@ public sealed class AppBarHelper : IDisposable
 
             NativeMethods.SetWindowPos(
                 _hwnd,
-                IsFullscreenActive ? NativeMethods.HWND_BOTTOM : NativeMethods.HWND_TOPMOST,
+                NativeMethods.HWND_TOPMOST,
                 abd.rc.Left,
                 abd.rc.Top,
                 abd.rc.Width,
@@ -107,7 +106,7 @@ public sealed class AppBarHelper : IDisposable
 
     public void EnsureTopmost()
     {
-        if (_hwnd == IntPtr.Zero || IsFullscreenActive) return;
+        if (_hwnd == IntPtr.Zero) return;
 
         NativeMethods.SetWindowPos(
             _hwnd,
@@ -277,65 +276,10 @@ public sealed class AppBarHelper : IDisposable
             }
             else if (code == NativeMethods.ABN_FULLSCREENAPP)
             {
-                bool requestedFullscreen = lParam != IntPtr.Zero;
-                bool verifiedFullscreen = requestedFullscreen && IsForegroundTrulyFullscreen();
-
-                if (IsFullscreenActive != verifiedFullscreen)
-                {
-                    IsFullscreenActive = verifiedFullscreen;
-                    NativeMethods.SetWindowPos(
-                        _hwnd,
-                        verifiedFullscreen ? NativeMethods.HWND_BOTTOM : NativeMethods.HWND_TOPMOST,
-                        0, 0, 0, 0,
-                        NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
-                    FullscreenStateChanged?.Invoke(verifiedFullscreen);
-                }
+                _window.Dispatcher.BeginInvoke(() => FullscreenHintReceived?.Invoke());
             }
         }
         return IntPtr.Zero;
-    }
-
-    private static bool IsForegroundTrulyFullscreen()
-    {
-        try
-        {
-            IntPtr fg = NativeMethods.GetForegroundWindow();
-            if (fg == IntPtr.Zero || !NativeMethods.IsWindowVisible(fg))
-                return false;
-
-            NativeMethods.GetWindowThreadProcessId(fg, out uint pid);
-            if (pid == (uint)Environment.ProcessId)
-                return false;
-
-            var sb = new StringBuilder(128);
-            NativeMethods.GetClassName(fg, sb, sb.Capacity);
-            string cls = sb.ToString();
-            if (cls.Equals("Progman", StringComparison.OrdinalIgnoreCase) ||
-                cls.Equals("WorkerW", StringComparison.OrdinalIgnoreCase) ||
-                cls.Equals("Shell_TrayWnd", StringComparison.OrdinalIgnoreCase) ||
-                cls.Equals("Shell_SecondaryTrayWnd", StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-
-            if (!NativeMethods.GetWindowRect(fg, out var rc))
-                return false;
-
-            var mon = NativeMethods.MonitorFromPoint(new POINT { X = rc.Left + 10, Y = rc.Top + 10 }, NativeMethods.MONITOR_DEFAULTTOPRIMARY);
-            var mi = new MONITORINFO { cbSize = (uint)Marshal.SizeOf<MONITORINFO>() };
-            if (!NativeMethods.GetMonitorInfo(mon, ref mi))
-                return false;
-
-            // Only treat as fullscreen if the window actually covers the primary monitor's full monitor rect
-            return rc.Left <= mi.rcMonitor.Left + 2 &&
-                   rc.Top <= mi.rcMonitor.Top + 2 &&
-                   rc.Right >= mi.rcMonitor.Right - 2 &&
-                   rc.Bottom >= mi.rcMonitor.Bottom - 2;
-        }
-        catch
-        {
-            return false;
-        }
     }
 
     public void Dispose()

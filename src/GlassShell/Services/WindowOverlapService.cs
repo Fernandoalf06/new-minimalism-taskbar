@@ -32,11 +32,13 @@ public sealed class WindowOverlapService : IDisposable
 
     private volatile bool _dirty;
     private volatile bool _isMoveSizeActive;
+    private DateTime _moveSizeStartUtc = DateTime.MinValue;
     private bool _renderHooked;
     private string _lastSignature = string.Empty;
 
     public bool HasTopDockingWindow { get; private set; }
     public bool HasBottomDockingWindow { get; private set; }
+    public bool IsFullscreenActive { get; private set; }
     public bool HasMaximizedWindow => HasTopDockingWindow || HasBottomDockingWindow;
     public IReadOnlyList<RECT> VisibleWindowRectsPx { get; private set; } = Array.Empty<RECT>();
 
@@ -117,9 +119,15 @@ public sealed class WindowOverlapService : IDisposable
         if (idObject != 0 || hwnd == IntPtr.Zero) return;
 
         if (eventType == NativeMethods.EVENT_SYSTEM_MOVESIZESTART)
+        {
             _isMoveSizeActive = true;
+            _moveSizeStartUtc = DateTime.UtcNow;
+        }
         else if (eventType == NativeMethods.EVENT_SYSTEM_MOVESIZEEND)
+        {
             _isMoveSizeActive = false;
+            _moveSizeStartUtc = DateTime.MinValue;
+        }
 
         _dirty = true;
         if (!_renderHooked)
@@ -144,6 +152,14 @@ public sealed class WindowOverlapService : IDisposable
 
     private void OnCompositionRendering(object? sender, EventArgs e)
     {
+        if (_isMoveSizeActive &&
+            (DateTime.UtcNow - _moveSizeStartUtc).TotalMilliseconds > 300 &&
+            (NativeMethods.GetAsyncKeyState(NativeMethods.VK_LBUTTON) & 0x8000) == 0)
+        {
+            _isMoveSizeActive = false;
+            _dirty = true;
+        }
+
         if (_dirty || _isMoveSizeActive)
         {
             _dirty = false;
@@ -160,6 +176,12 @@ public sealed class WindowOverlapService : IDisposable
     {
         try
         {
+            if (_isMoveSizeActive &&
+                (DateTime.UtcNow - _moveSizeStartUtc).TotalMilliseconds > 300 &&
+                (NativeMethods.GetAsyncKeyState(NativeMethods.VK_LBUTTON) & 0x8000) == 0)
+            {
+                _isMoveSizeActive = false;
+            }
             var rects = new List<RECT>(16);
             bool anyTopDock = false;
             bool anyBottomDock = false;
@@ -241,8 +263,12 @@ public sealed class WindowOverlapService : IDisposable
                 anyBottomDock = HasBottomDockingWindow;
             }
 
+            bool isFullscreen = ComputeIsForegroundFullscreen(primaryMon, mi, hasPrimaryMi);
+
             var sbSig = new StringBuilder(256);
-            sbSig.Append(anyTopDock ? '1' : '0').Append(anyBottomDock ? '1' : '0');
+            sbSig.Append(anyTopDock ? '1' : '0')
+                 .Append(anyBottomDock ? '1' : '0')
+                 .Append(isFullscreen ? '1' : '0');
             foreach (var r in rects)
             {
                 sbSig.Append('|').Append(r.Left).Append(',').Append(r.Top).Append(',').Append(r.Right).Append(',').Append(r.Bottom);
@@ -254,11 +280,70 @@ public sealed class WindowOverlapService : IDisposable
                 _lastSignature = sig;
                 HasTopDockingWindow = anyTopDock;
                 HasBottomDockingWindow = anyBottomDock;
+                IsFullscreenActive = isFullscreen;
                 VisibleWindowRectsPx = rects;
                 StateChanged?.Invoke();
             }
         }
         catch { }
+    }
+
+    private bool ComputeIsForegroundFullscreen(IntPtr primaryMon, MONITORINFO primaryMi, bool hasPrimaryMi)
+    {
+        try
+        {
+            IntPtr fg = NativeMethods.GetForegroundWindow();
+            if (fg == IntPtr.Zero || !NativeMethods.IsWindowVisible(fg) || NativeMethods.IsIconic(fg))
+                return false;
+
+            NativeMethods.GetWindowThreadProcessId(fg, out uint pid);
+            if (pid == 0 || pid == _ownPid)
+                return false;
+
+            var clsSb = new StringBuilder(128);
+            NativeMethods.GetClassName(fg, clsSb, clsSb.Capacity);
+            string cls = clsSb.ToString();
+            if (IgnoredClasses.Contains(cls))
+                return false;
+
+            if (!NativeMethods.GetWindowRect(fg, out var rc))
+                return false;
+
+            if (hasPrimaryMi)
+            {
+                var fgMon = NativeMethods.MonitorFromPoint(
+                    new POINT { X = rc.Left + (rc.Width / 2), Y = rc.Top + (rc.Height / 2) },
+                    NativeMethods.MONITOR_DEFAULTTOPRIMARY);
+                if (fgMon != primaryMon)
+                    return false;
+
+                bool coversMonitor = rc.Left <= primaryMi.rcMonitor.Left + 2 &&
+                                     rc.Top <= primaryMi.rcMonitor.Top + 2 &&
+                                     rc.Right >= primaryMi.rcMonitor.Right - 2 &&
+                                     rc.Bottom >= primaryMi.rcMonitor.Bottom - 2;
+                if (!coversMonitor)
+                    return false;
+            }
+
+            bool isZoomed = NativeMethods.IsZoomed(fg);
+            long style = NativeMethods.GetWindowLongPtr(fg, NativeMethods.GWL_STYLE).ToInt64();
+            if (isZoomed && (style & NativeMethods.WS_CAPTION) == NativeMethods.WS_CAPTION)
+                return false;
+
+            if (NativeMethods.SHQueryUserNotificationState(out int quns) == 0 &&
+                (quns == NativeMethods.QUNS_RUNNING_D3D_FULL_SCREEN || quns == NativeMethods.QUNS_BUSY))
+            {
+                return true;
+            }
+
+            return !isZoomed &&
+                   (style & NativeMethods.WS_CAPTION) != NativeMethods.WS_CAPTION &&
+                   (style & NativeMethods.WS_THICKFRAME) == 0;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private static bool TryGetVisibleWindowRect(IntPtr hwnd, out RECT rc)

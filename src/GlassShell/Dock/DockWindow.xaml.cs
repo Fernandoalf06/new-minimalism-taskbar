@@ -126,26 +126,33 @@ public partial class DockWindow : Window, IDisposable
 
     public void EnsureTopmostIfNotFullscreen()
     {
-        if (_isFullscreen || _hwnd == IntPtr.Zero || _slideProgress < 0.05) return;
+        _isFullscreen = _overlapService.IsFullscreenActive;
+        if (_isFullscreen || _hwnd == IntPtr.Zero) return;
+
+        bool shouldBeAutoHidden = _configService.Current.General.AutoHideOnMaximize && _overlapService.HasBottomDockingWindow;
+        if (!shouldBeAutoHidden && (_targetSlide < 0.99 || _slideProgress < 0.99))
+        {
+            EvaluateAutoHideAndOverlap();
+        }
+
+        if (_slideProgress < 0.05) return;
 
         NativeMethods.SetWindowPos(
             _hwnd,
             NativeMethods.HWND_TOPMOST,
             0, 0, 0, 0,
-            NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_NOSENDCHANGING);
+            NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_SHOWWINDOW | NativeMethods.SWP_NOSENDCHANGING);
 
         SyncBackdropBounds(force: true);
     }
 
-    public void SetFullscreenHidden(bool isFullscreen)
+    public void HandleDisplayOrSessionChange()
     {
-        _isFullscreen = isFullscreen;
-        if (isFullscreen)
-        {
-            _previewPopup.HidePreview();
-            _contextMenuPopup.Dismiss();
-        }
+        if (_isSelfTest || _hwnd == IntPtr.Zero) return;
+        PositionOverlayWindow();
         EvaluateAutoHideAndOverlap();
+        ApplySlideTransform();
+        EnsureTopmostIfNotFullscreen();
     }
 
     private void OnSourceInitialized(object? sender, EventArgs e)
@@ -213,14 +220,22 @@ public partial class DockWindow : Window, IDisposable
     {
         if (_isSelfTest) return;
 
+        bool wasFullscreen = _isFullscreen;
+        _isFullscreen = _overlapService.IsFullscreenActive;
+        if (_isFullscreen && !wasFullscreen)
+        {
+            _previewPopup.HidePreview();
+            _contextMenuPopup.Dismiss();
+        }
+
         bool autoHide = _configService.Current.General.AutoHideOnMaximize && _overlapService.HasBottomDockingWindow;
-        if (autoHide)
+        if (autoHide && !_isFullscreen)
         {
             if (!_edgePollTimer.IsEnabled)
                 _edgePollTimer.Start();
 
             bool keepOpen = _hoverRevealed || _isMouseInside || _contextMenuPopup.IsMenuOpen || _previewPopup.IsVisible || _isInternalDragging;
-            _targetSlide = keepOpen && !_isFullscreen ? 1.0 : 0.0;
+            _targetSlide = keepOpen ? 1.0 : 0.0;
         }
         else
         {
@@ -228,6 +243,15 @@ public partial class DockWindow : Window, IDisposable
             _hoverRevealed = false;
             _hoverLeaveStartUtc = DateTime.MaxValue;
             _targetSlide = _isFullscreen ? 0.0 : 1.0;
+        }
+
+        if (wasFullscreen && !_isFullscreen && _hwnd != IntPtr.Zero)
+        {
+            NativeMethods.SetWindowPos(
+                _hwnd,
+                NativeMethods.HWND_TOPMOST,
+                0, 0, 0, 0,
+                NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_SHOWWINDOW | NativeMethods.SWP_NOSENDCHANGING);
         }
 
         if (Math.Abs(_slideProgress - _targetSlide) > 0.004)

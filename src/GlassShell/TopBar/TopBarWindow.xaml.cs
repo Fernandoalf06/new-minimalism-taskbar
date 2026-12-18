@@ -42,8 +42,6 @@ public partial class TopBarWindow : Window, IDisposable
     private bool _isFullscreen;
     private bool _isWorkAreaPushedDown;
 
-    public event Action<bool>? FullscreenStateChanged;
-
     public TopBarWindow(
         ConfigService configService,
         SystemStatusService statusService,
@@ -104,15 +102,7 @@ public partial class TopBarWindow : Window, IDisposable
         DwmGlassHelper.ApplyToolWindowExStyle(_hwnd, noActivate: true, clickThrough: false);
 
         _appBarHelper = new AppBarHelper(this);
-        _appBarHelper.FullscreenStateChanged += isFs =>
-        {
-            Dispatcher.BeginInvoke(() =>
-            {
-                _isFullscreen = isFs;
-                FullscreenStateChanged?.Invoke(isFs);
-                EvaluateAutoHideAndOverlap();
-            });
-        };
+        _appBarHelper.FullscreenHintReceived += () => Dispatcher.BeginInvoke(_overlapService.RefreshNow);
 
         if (_registerAppBarOnSourceInit)
             SyncAppBarRegistration(_configService.Current);
@@ -120,15 +110,34 @@ public partial class TopBarWindow : Window, IDisposable
 
     public void EnsureTopmostIfNotFullscreen()
     {
-        if (_isFullscreen || _hwnd == IntPtr.Zero || _slideProgress < 0.05) return;
+        _isFullscreen = _overlapService.IsFullscreenActive;
+        if (_isFullscreen || _hwnd == IntPtr.Zero) return;
+
+        bool shouldBeAutoHidden = _configService.Current.General.AutoHideOnMaximize && _overlapService.HasTopDockingWindow;
+        if (!shouldBeAutoHidden && (_targetSlide < 0.99 || _slideProgress < 0.99))
+        {
+            EvaluateAutoHideAndOverlap();
+        }
+
+        if (_slideProgress < 0.05) return;
 
         NativeMethods.SetWindowPos(
             _hwnd,
             NativeMethods.HWND_TOPMOST,
             0, 0, 0, 0,
-            NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_NOSENDCHANGING);
+            NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_SHOWWINDOW | NativeMethods.SWP_NOSENDCHANGING);
 
         UpdateOverlapVisualsAndBackdrop();
+    }
+
+    public void HandleDisplayOrSessionChange()
+    {
+        if (_isSelfTest || _hwnd == IntPtr.Zero) return;
+        if (_registerAppBarOnSourceInit)
+            SyncAppBarRegistration(_configService.Current);
+        EvaluateAutoHideAndOverlap();
+        ApplySlidePosition();
+        EnsureTopmostIfNotFullscreen();
     }
 
     public void ApplyConfig(AppConfig cfg)
@@ -199,14 +208,17 @@ public partial class TopBarWindow : Window, IDisposable
     {
         if (_isSelfTest) return;
 
+        bool wasFullscreen = _isFullscreen;
+        _isFullscreen = _overlapService.IsFullscreenActive;
+
         bool autoHide = _configService.Current.General.AutoHideOnMaximize && _overlapService.HasTopDockingWindow;
-        if (autoHide)
+        if (autoHide && !_isFullscreen)
         {
             if (!_edgePollTimer.IsEnabled)
                 _edgePollTimer.Start();
 
             bool anyPopupOpen = IsAnyTopBarPopupOpen();
-            bool shouldReveal = (_hoverRevealed || anyPopupOpen) && !_isFullscreen;
+            bool shouldReveal = _hoverRevealed || anyPopupOpen;
             _targetSlide = shouldReveal ? 1.0 : 0.0;
 
             if (shouldReveal != _isWorkAreaPushedDown)
@@ -230,12 +242,29 @@ public partial class TopBarWindow : Window, IDisposable
             _hoverLeaveStartUtc = DateTime.MaxValue;
             _targetSlide = _isFullscreen ? 0.0 : 1.0;
 
-            if (_isWorkAreaPushedDown)
+            if (_isFullscreen)
+            {
+                if (_isWorkAreaPushedDown)
+                {
+                    _isWorkAreaPushedDown = false;
+                    _appBarHelper?.Unregister();
+                }
+            }
+            else if (_isWorkAreaPushedDown)
             {
                 _isWorkAreaPushedDown = false;
                 SyncAppBarRegistration(_configService.Current);
                 _appBarHelper?.SyncMaximizedWindowsToCurrentWorkArea(pushingDown: false);
             }
+        }
+
+        if (wasFullscreen && !_isFullscreen && _hwnd != IntPtr.Zero)
+        {
+            NativeMethods.SetWindowPos(
+                _hwnd,
+                NativeMethods.HWND_TOPMOST,
+                0, 0, 0, 0,
+                NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_SHOWWINDOW | NativeMethods.SWP_NOSENDCHANGING);
         }
 
         if (Math.Abs(_slideProgress - _targetSlide) > 0.005)

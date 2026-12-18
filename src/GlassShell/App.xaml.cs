@@ -94,7 +94,6 @@ public partial class App : Application
             OpenPreferences,
             ShutdownGracefully);
 
-        _topBarWindow.FullscreenStateChanged += isFs => _dockWindow?.SetFullscreenHidden(isFs);
         _configService.ConfigChanged += cfg => Dispatcher.BeginInvoke(() =>
         {
             ThemeManager.ApplyTheme(cfg.Appearance.IsDarkTheme);
@@ -109,16 +108,55 @@ public partial class App : Application
         _topBarWindow.ShowWithBackdrop();
         _dockWindow.ShowWithBackdrop();
 
+        SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+        SystemEvents.PowerModeChanged += OnPowerModeChanged;
+        SystemEvents.SessionSwitch += OnSessionSwitch;
+
         _topmostGuardTimer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher)
         {
-            Interval = TimeSpan.FromSeconds(2.5)
+            Interval = TimeSpan.FromSeconds(1.5)
         };
         _topmostGuardTimer.Tick += (_, _) =>
         {
+            _overlapService?.RefreshNow();
             _topBarWindow?.EnsureTopmostIfNotFullscreen();
             _dockWindow?.EnsureTopmostIfNotFullscreen();
+            if (_configService?.Current.General.HideWindowsTaskbar == true)
+            {
+                TaskbarHider.Hide();
+                _hidTaskbar = true;
+            }
         };
         _topmostGuardTimer.Start();
+    }
+
+    private void OnDisplaySettingsChanged(object? sender, EventArgs e) => RecoverShellUiState();
+
+    private void OnPowerModeChanged(object? sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode == PowerModes.Resume)
+            RecoverShellUiState();
+    }
+
+    private void OnSessionSwitch(object? sender, SessionSwitchEventArgs e)
+    {
+        if (e.Reason == SessionSwitchReason.SessionUnlock || e.Reason == SessionSwitchReason.SessionLogon)
+            RecoverShellUiState();
+    }
+
+    private void RecoverShellUiState()
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (_configService?.Current.General.HideWindowsTaskbar == true)
+            {
+                TaskbarHider.Hide();
+                _hidTaskbar = true;
+            }
+            _overlapService?.RefreshNow();
+            _topBarWindow?.HandleDisplayOrSessionChange();
+            _dockWindow?.HandleDisplayOrSessionChange();
+        });
     }
 
     private void SyncTaskbarVisibility(bool hide)
@@ -185,6 +223,9 @@ public partial class App : Application
         _cleanedUp = true;
 
         try { _topmostGuardTimer?.Stop(); } catch { }
+        try { SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged; } catch { }
+        try { SystemEvents.PowerModeChanged -= OnPowerModeChanged; } catch { }
+        try { SystemEvents.SessionSwitch -= OnSessionSwitch; } catch { }
 
         try
         {
@@ -297,6 +338,7 @@ public partial class App : Application
                 TimestampUtc = DateTime.UtcNow,
                 DetectedRefreshRateHz = hz,
                 AutoHideOnMaximize = config.Current.General.AutoHideOnMaximize,
+                IsFullscreenActive = overlap.IsFullscreenActive,
                 BlurMode = config.Current.Appearance.NormalizedBlurMode,
                 BlurStrength = config.Current.Appearance.ClampedBlurStrength,
                 CompositionBackdropReady = compositionReady,
