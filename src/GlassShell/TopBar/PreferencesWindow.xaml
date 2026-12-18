@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="GlassShell Preferences"
         Width="740"
-        Height="530"
+        Height="565"
         WindowStartupLocation="CenterScreen"
         ResizeMode="CanMinimize"
         WindowStyle="None"
@@ -168,9 +168,12 @@
                                 <StackPanel>
                                     <DockPanel Margin="0,0,0,6">
                                         <TextBlock x:Name="LblGlassOpacity" DockPanel.Dock="Right" Text="26%" FontWeight="SemiBold" Foreground="{DynamicResource ThemeSecondaryInk}"/>
-                                        <TextBlock Text="Dock Glass Tint Opacity" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                                        <StackPanel Margin="0,0,16,0">
+                                            <TextBlock Text="Dock Glass Tint Opacity" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                                            <TextBlock Text="Controls base glass transparency (clear invisible glass to frosted tint)" FontSize="11.5" Foreground="{DynamicResource ThemeSecondaryInk}" TextWrapping="Wrap"/>
+                                        </StackPanel>
                                     </DockPanel>
-                                    <Slider x:Name="SliderGlassOpacity" Style="{StaticResource GlassSliderStyle}" Minimum="0.12" Maximum="0.75" SmallChange="0.02" LargeChange="0.05" ValueChanged="Slider_Changed"/>
+                                    <Slider x:Name="SliderGlassOpacity" Style="{StaticResource GlassSliderStyle}" Minimum="0.04" Maximum="0.75" SmallChange="0.02" LargeChange="0.05" ValueChanged="Slider_Changed"/>
                                 </StackPanel>
                             </Border>
 
@@ -178,20 +181,60 @@
                                 <StackPanel>
                                     <DockPanel Margin="0,0,0,6">
                                         <TextBlock x:Name="LblCornerRadius" DockPanel.Dock="Right" Text="20 px" FontWeight="SemiBold" Foreground="{DynamicResource ThemeSecondaryInk}"/>
-                                        <TextBlock Text="Dock Corner Radius" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                                        <StackPanel Margin="0,0,16,0">
+                                            <TextBlock Text="Dock Corner Radius" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                                            <TextBlock Text="Shared by both the Dock pill and frosted blur corners automatically" FontSize="11.5" Foreground="{DynamicResource ThemeSecondaryInk}" TextWrapping="Wrap"/>
+                                        </StackPanel>
                                     </DockPanel>
                                     <Slider x:Name="SliderCornerRadius" Style="{StaticResource GlassSliderStyle}" Minimum="10" Maximum="28" SmallChange="1" LargeChange="2" ValueChanged="Slider_Changed"/>
                                 </StackPanel>
                             </Border>
 
-                            <Border Background="{DynamicResource ThemeCardBrush}" CornerRadius="11" Padding="14,12">
-                                <DockPanel>
-                                    <CheckBox x:Name="ChkBackdropBlur" DockPanel.Dock="Right" Style="{StaticResource GlassToggleSwitchStyle}" VerticalAlignment="Center" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
-                                    <StackPanel Margin="0,0,16,0">
-                                        <TextBlock Text="Windows 11 Live Acrylic Blur" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}"/>
-                                        <TextBlock Text="Applies real-time frosted wallpaper blur behind TopBar &amp; Dock" FontSize="11.5" Foreground="{DynamicResource ThemeSecondaryInk}" TextWrapping="Wrap"/>
-                                    </StackPanel>
-                                </DockPanel>
+                            <Border Background="{DynamicResource ThemeCardBrush}" CornerRadius="11" Padding="14,12" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="Frosted Glass Blur Mode" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                                    <TextBlock x:Name="TxtBlurModeHint" Text="Partial blur appears smoothly only where windows pass behind the TopBar or Dock" FontSize="11.5" Foreground="{DynamicResource ThemeSecondaryInk}" TextWrapping="Wrap" Margin="0,2,0,10"/>
+                                    <Border Background="{DynamicResource ThemeDividerBrush}" CornerRadius="9" Padding="3">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <RadioButton x:Name="RbBlurOverlap"
+                                                         Grid.Column="0"
+                                                         GroupName="BlurModeGroup"
+                                                         Content="On Window Overlap"
+                                                         Style="{StaticResource GlassSegmentedRadioStyle}"
+                                                         Checked="BlurMode_Changed"/>
+                                            <RadioButton x:Name="RbBlurAlways"
+                                                         Grid.Column="1"
+                                                         GroupName="BlurModeGroup"
+                                                         Content="Always On"
+                                                         Style="{StaticResource GlassSegmentedRadioStyle}"
+                                                         Checked="BlurMode_Changed"/>
+                                            <RadioButton x:Name="RbBlurOff"
+                                                         Grid.Column="2"
+                                                         GroupName="BlurModeGroup"
+                                                         Content="Off"
+                                                         Style="{StaticResource GlassSegmentedRadioStyle}"
+                                                         Checked="BlurMode_Changed"/>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <Border x:Name="CardBlurStrength" Background="{DynamicResource ThemeCardBrush}" CornerRadius="11" Padding="14,12">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,6">
+                                        <TextBlock x:Name="LblBlurStrength" DockPanel.Dock="Right" Text="60%" FontWeight="SemiBold" Foreground="{DynamicResource ThemeSecondaryInk}"/>
+                                        <StackPanel Margin="0,0,16,0">
+                                            <TextBlock Text="Blur Strength" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ThemePrimaryInk}"/>
+                                            <TextBlock Text="Adjusts frosted blur intensity (minimum 25% so blur stays visible; use Glass Tint Opacity for transparency)" FontSize="11.5" Foreground="{DynamicResource ThemeSecondaryInk}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <Slider x:Name="SliderBlurStrength" Style="{StaticResource GlassSliderStyle}" Minimum="0.25" Maximum="1.00" SmallChange="0.05" LargeChange="0.10" ValueChanged="Slider_Changed"/>
+                                </StackPanel>
                             </Border>
                         </StackPanel>
 

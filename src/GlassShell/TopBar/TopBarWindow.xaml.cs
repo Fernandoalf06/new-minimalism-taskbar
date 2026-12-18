@@ -88,6 +88,7 @@ public partial class TopBarWindow : Window, IDisposable
     }
 
     public bool IsBackdropVisibleForSelfTest => _backdropWindow.IsVisible;
+    public bool IsBackdropReadyForSelfTest => _backdropWindow.IsCompositionReady;
 
     public void ShowWithBackdrop()
     {
@@ -134,17 +135,22 @@ public partial class TopBarWindow : Window, IDisposable
     {
         bool isDark = cfg.Appearance.IsDarkTheme;
 
-        // Baseline: crystal-clear invisible glass over empty wallpaper
+        // Smoothly scale base glass tint opacity according to user preference slider
+        byte baseAlpha = isDark
+            ? (byte)Math.Clamp((int)Math.Round((cfg.Appearance.GlassOpacity + 0.06) * 255), 18, 210)
+            : (byte)Math.Clamp((int)Math.Round(cfg.Appearance.GlassOpacity * 255), 10, 195);
+
         BarSurface.Background = isDark
-            ? new SolidColorBrush(Color.FromArgb(36, 18, 22, 30))
-            : new SolidColorBrush(Color.FromArgb(24, 255, 255, 255));
+            ? new SolidColorBrush(Color.FromArgb(baseAlpha, 18, 22, 30))
+            : new SolidColorBrush(Color.FromArgb(baseAlpha, 255, 255, 255));
         BarSurface.BorderBrush = isDark
             ? new SolidColorBrush(Color.FromArgb(46, 255, 255, 255))
             : new SolidColorBrush(Color.FromArgb(78, 255, 255, 255));
 
+        double blurStrength = cfg.Appearance.ClampedBlurStrength;
         byte overlapTintAlpha = isDark
-            ? (byte)Math.Clamp((int)((cfg.Appearance.TopBarGlassOpacity + 0.08) * 255), 55, 130)
-            : (byte)Math.Clamp((int)(cfg.Appearance.TopBarGlassOpacity * 255), 32, 92);
+            ? (byte)Math.Clamp((int)Math.Round(36 + blurStrength * 52), 36, 88)
+            : (byte)Math.Clamp((int)Math.Round(22 + blurStrength * 42), 22, 64);
         OverlapTintLayer.Background = isDark
             ? new SolidColorBrush(Color.FromArgb(overlapTintAlpha, 20, 24, 32))
             : new SolidColorBrush(Color.FromArgb(overlapTintAlpha, 245, 249, 255));
@@ -346,11 +352,14 @@ public partial class TopBarWindow : Window, IDisposable
         if (_isSelfTest || _hwnd == IntPtr.Zero) return;
 
         var cfg = _configService.Current;
-        bool isDark = cfg.Appearance.IsDarkTheme;
-        bool hidden = _isFullscreen || _slideProgress <= 0.02;
+        string blurMode = cfg.Appearance.NormalizedBlurMode;
+        bool enableBlur = blurMode != "off";
+        double blurStrength = cfg.Appearance.ClampedBlurStrength;
+        bool hidden = _isFullscreen || _slideProgress <= 0.02 || !enableBlur;
 
         if (hidden)
         {
+            OverlapTintLayer.Clip = null;
             OverlapTintLayer.Visibility = Visibility.Collapsed;
             _backdropWindow.HideImmediate();
             return;
@@ -363,7 +372,8 @@ public partial class TopBarWindow : Window, IDisposable
         int heightPx = (int)Math.Round(Height * dpi.DpiScaleY);
 
         var barRectPx = new RECT { Left = leftPx, Top = topPx, Right = leftPx + widthPx, Bottom = topPx + heightPx };
-        bool forceFullBlur = cfg.General.AutoHideOnMaximize && _overlapService.HasTopDockingWindow && _hoverRevealed;
+        bool forceFullBlur = string.Equals(blurMode, "always", StringComparison.Ordinal) ||
+                             (cfg.General.AutoHideOnMaximize && _overlapService.HasTopDockingWindow && _hoverRevealed);
         var overlapsPx = forceFullBlur ? new List<RECT>() : _overlapService.ComputeLocalOverlaps(barRectPx);
 
         if (forceFullBlur)
@@ -373,7 +383,7 @@ public partial class TopBarWindow : Window, IDisposable
         }
         else if (overlapsPx.Count > 0)
         {
-            var group = new GeometryGroup();
+            var group = new GeometryGroup { FillRule = FillRule.Nonzero };
             foreach (var r in overlapsPx)
             {
                 group.Children.Add(new RectangleGeometry(new Rect(
@@ -397,9 +407,8 @@ public partial class TopBarWindow : Window, IDisposable
             topPx,
             widthPx,
             heightPx,
-            cfg.Appearance.EnableBackdropBlur,
-            cfg.Appearance.TopBarGlassOpacity,
-            isDark,
+            enableBlur,
+            blurStrength,
             hideBackdrop: false,
             _hwnd,
             overlapsPx,

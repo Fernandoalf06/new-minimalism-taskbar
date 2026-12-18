@@ -270,12 +270,38 @@ public partial class App : Application
             var rbEmpty = ShellIconExtractor.GetRecycleBinIcon(true) as BitmapSource;
             var rbFull = ShellIconExtractor.GetRecycleBinIcon(false) as BitmapSource;
 
+            bool compositionReady = topBar.IsBackdropReadyForSelfTest && dock.IsBackdropReadyForSelfTest;
+            bool blurSmokePass = false;
+            string blurSmokeError = string.Empty;
+            using (var smokeHost = new CompositionBackdropHost(useRoundedClip: true))
+            {
+                if (smokeHost.IsReady)
+                {
+                    var partialRects = new[] { new RECT { Left = 0, Top = 0, Right = 180, Bottom = 58 } };
+                    smokeHost.SyncBounds(100, 100, 420, 62, 20, enableBlur: true, blurStrength: 0.25, hideBackdrop: false, IntPtr.Zero, partialRects, forceFullBlur: false);
+                    smokeHost.SyncBounds(100, 100, 420, 62, 20, enableBlur: true, blurStrength: 0.60, hideBackdrop: false, IntPtr.Zero, Array.Empty<RECT>(), forceFullBlur: true);
+                    smokeHost.SyncBounds(100, 100, 420, 62, 24, enableBlur: true, blurStrength: 1.00, hideBackdrop: false, IntPtr.Zero, partialRects, forceFullBlur: false);
+                    bool wasVisible = smokeHost.IsVisible;
+                    smokeHost.HideImmediate();
+                    blurSmokePass = wasVisible && !smokeHost.IsVisible;
+                }
+                else
+                {
+                    blurSmokeError = $"{smokeHost.LastInitError} (hr=0x{smokeHost.LastInitHResult:X8})";
+                }
+            }
+
             var summary = new
             {
-                Status = "PASS",
+                Status = (compositionReady && blurSmokePass) ? "PASS" : "FAIL",
                 TimestampUtc = DateTime.UtcNow,
                 DetectedRefreshRateHz = hz,
                 AutoHideOnMaximize = config.Current.General.AutoHideOnMaximize,
+                BlurMode = config.Current.Appearance.NormalizedBlurMode,
+                BlurStrength = config.Current.Appearance.ClampedBlurStrength,
+                CompositionBackdropReady = compositionReady,
+                BlurSmokeTestPass = blurSmokePass,
+                BlurSmokeError = blurSmokeError,
                 HasMaximizedWindow = overlap.HasMaximizedWindow,
                 VisibleWindowRectCount = overlap.VisibleWindowRectsPx.Count,
                 PinnedAppsCount = pinnedChecks.Count,
@@ -299,7 +325,9 @@ public partial class App : Application
             Console.WriteLine(json);
             return (pinnedChecks.All(p => p.IconExtracted) &&
                     !topBar.IsBackdropVisibleForSelfTest &&
-                    !dock.IsBackdropVisibleForSelfTest) ? 0 : 2;
+                    !dock.IsBackdropVisibleForSelfTest &&
+                    compositionReady &&
+                    blurSmokePass) ? 0 : 2;
         }
         catch (Exception ex)
         {

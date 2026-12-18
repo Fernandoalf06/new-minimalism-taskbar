@@ -82,8 +82,10 @@ Pengganti taskbar bawaan Windows 11 yang ringan, minimalis, dan terinspirasi dar
     - Seret `.exe`, `.lnk`, atau folder dari Explorer ke Dock → langsung ter-pin di posisi sisip.
     - Seret file ke **Recycle Bin** → masuk Recycle Bin (`FOF_ALLOWUNDO`), atau seret file ke ikon app → buka dengan app tersebut.
 
-### 3. Dynamic Partial Blur & Maximize Auto-Hide
-- **Invisible Glass Baseline + Per-Pixel Partial Blur:** Saat di atas wallpaper kosong, TopBar dan Dock tampil bening. Saat jendela *restore* digeser melewati sebagian TopBar atau Dock, hanya area yang beririsan dengan jendela di belakangnya yang otomatis mem-blur (`CombineRgn` GDI `RGN_AND` / `RGN_OR` + `OverlapTintLayer.Clip`).
+### 3. Dynamic Partial Blur, Custom Blur Controls & Maximize Auto-Hide
+- **Native Windows 11 GPU Blur (`Windows.UI.Composition`):** TopBar dan Dock menggunakan host komposisi native (`WS_EX_NOREDIRECTIONBITMAP` + `HostBackdropBrush` + Direct2D `GaussianBlur` + `CompositionRoundedRectangleGeometry`) tanpa NuGet eksternal sehingga sudut membulat **Dock Corner Radius** selalu presisi dan tidak pernah membentuk kotak persegi.
+- **3 Mode Blur Pilihan (`blurMode`):** Pengguna dapat memilih **On Window Overlap** (`"overlap"`, blur parsial hanya pada area yang beririsan jendela di belakangnya), **Always On** (`"always"`, blur penuh membulat sepanjang waktu), atau **Off** (`"off"`, kaca bening tanpa blur).
+- **Blur Strength (`blurStrength`, 25%–100%):** Mengatur intensitas kekuatan blur GPU (dengan batas minimum 25% agar efek frosted tetap terlihat, terpisah dari **Glass Tint Opacity** yang mengatur transparansi warna kaca).
 - **Auto-Hide on Maximize + Push-Down Sync:** Saat ada jendela yang di-maximize, TopBar dan Dock otomatis bersembunyi agar jendela penuh ke tepi layar. Hover mouse ke tepi atas/bawah memunculkan TopBar/Dock dengan frosted blur penuh — dan ketika TopBar turun saat di-hover, jendela maximize di belakangnya otomatis terdorong tepat ke bawah TopBar (`RegisterTopBar` + `SyncMaximizedWindowsToCurrentWorkArea`), lalu kembali ke posisi penuh saat mouse turun.
 
 ---
@@ -160,8 +162,8 @@ Bagian ini mendokumentasikan akar masalah dari bug-bug sebelumnya agar tidak per
    - Windows 11 mengubah `DWMSBT_TRANSIENTWINDOW` menjadi putih solid saat jendela tidak fokus. Selalu set `DWMWA_SYSTEMBACKDROP_TYPE = DWMSBT_NONE` lalu gunakan `SetWindowCompositionAttribute(ACCENT_ENABLE_ACRYLICBLURBEHIND)` dengan tint opacity halus (`0.22–0.34` Light / `0.42–0.56` Dark).
 3. **Jangan gunakan `Owner = _backdropWindow` antara `DockWindow` dan `DockBackdropWindow`:**
    - Jika `DockWindow` ber-`Owner` ke `_backdropWindow`, menyembunyikan `_backdropWindow` saat di atas wallpaper kosong ikut menyembunyikan `DockWindow`. Gunakan `SetWindowPos(_hwnd, ownerOverlayHwnd, ...)` untuk menjaga Z-order langsung di belakang overlay.
-4. **Jangan gunakan `DWMWCP_ROUND` bersamaan dengan `CreateRoundRectRgn`:**
-   - Mengaktifkan keduanya menimbulkan garis sudut ganda (*double corner*). Set `roundedCorners: false` pada backdrop lalu inset `1px` ke dalam border pill `DockPillBorder`.
+4. **Jangan mengandalkan `SetWindowRgn` untuk memotong `ACCENT_ENABLE_ACRYLICBLURBEHIND` pada Windows 11:**
+   - Pada Windows 11 modern, `SetWindowCompositionAttribute(ACCENT_ENABLE_ACRYLICBLURBEHIND)` mengabaikan region GDI dan tetap merender persegi tajam penuh. Gunakan `CompositionBackdropHost` (`Windows.UI.Composition` + `CompositionRoundedRectangleGeometry` + `ICompositionGeometricClip`) untuk radius sudut dan partial blur parsial, serta set `FillRule.Nonzero` pada `OverlapTintLayer.Clip` agar beberapa jendela bertumpuk tidak saling melubangi mask (`EvenOdd`).
 5. **Selalu jaga `_syncWpfBoundsOnPosChanged = false` saat auto-hide aktif:**
    - `ABN_POSCHANGED` di `AppBarHelper` tidak boleh mereset `TopBarWindow.Top = 0` saat TopBar sedang bersembunyi atau slide.
 6. **Gunakan `WH_MOUSE_LL` (`GlobalMouseHook`) untuk semua popup `WS_EX_NOACTIVATE` & `Stopwatch.GetTimestamp()` untuk animasi 165Hz+.**
@@ -201,6 +203,6 @@ Aplikasi terpasang di `%LOCALAPPDATA%\GlassShell\` dan otomatis berjalan setiap 
 
 File `config.json` mendukung **hot-reload** otomatis:
 - `general`: `hideWindowsTaskbar`, `reserveTopBarWorkArea`, `autoHideOnMaximize`, `launchAtStartup`, `use24HourClock`, `clockLocale`, `showNotificationCenterButton`, `showBatteryWhenDesktop`, `showInlineTrayIcons`.
-- `appearance`: `theme` (`"light"` / `"dark"`), `glassOpacity`, `topBarGlassOpacity`, `borderOpacity`, `dockCornerRadius`, `dockBottomMargin`, `topBarHeight`, `enableBackdropBlur`.
+- `appearance`: `theme` (`"light"` / `"dark"`), `glassOpacity`, `topBarGlassOpacity`, `borderOpacity`, `dockCornerRadius`, `dockBottomMargin`, `topBarHeight`, `enableBackdropBlur`, `blurMode` (`"overlap"` | `"always"` | `"off"`), `blurStrength` (`0.25–1.00`).
 - `dock`: `iconSize`, `iconSpacing`, `magnificationEnabled`, `magnificationScale`, `magnificationRadius`, `bounceOnLaunch`, `showRunningUnpinnedApps`, `showRecycleBin`, `showHoverWindowPreview`.
 - `pinnedApps`: daftar aplikasi (`id`, `name`, `target`, `fallbackTarget`, `arguments`, `iconPath`, `processNames`, `windowClass`).

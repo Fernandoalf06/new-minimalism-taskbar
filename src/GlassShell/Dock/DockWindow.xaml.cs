@@ -55,6 +55,9 @@ public partial class DockWindow : Window, IDisposable
     private int _lastSyncWidthPx;
     private int _lastSyncHeightPx;
     private bool _lastForceFullBlur;
+    private string _lastBlurMode = string.Empty;
+    private double _lastBlurStrength = -1;
+    private double _lastCornerRadius = -1;
     private string _lastOverlapSig = string.Empty;
 
     public DockWindow(
@@ -107,6 +110,7 @@ public partial class DockWindow : Window, IDisposable
     }
 
     public bool IsBackdropVisibleForSelfTest => _backdropWindow.IsVisible;
+    public bool IsBackdropReadyForSelfTest => _backdropWindow.IsCompositionReady;
     public DockContextMenuPopup ContextMenuPopupForSelfTest => _contextMenuPopup;
     public WindowPreviewPopup PreviewPopupForSelfTest => _previewPopup;
 
@@ -174,19 +178,24 @@ public partial class DockWindow : Window, IDisposable
     {
         bool isDark = cfg.Appearance.IsDarkTheme;
 
-        // Baseline: crystal-clear invisible glass over empty wallpaper
+        // Smoothly scale base glass tint opacity according to user preference slider
+        byte baseAlpha = isDark
+            ? (byte)Math.Clamp((int)Math.Round((cfg.Appearance.GlassOpacity + 0.06) * 255), 18, 210)
+            : (byte)Math.Clamp((int)Math.Round(cfg.Appearance.GlassOpacity * 255), 10, 195);
+
         DockPillBorder.Background = isDark
-            ? new SolidColorBrush(Color.FromArgb(36, 18, 22, 30))
-            : new SolidColorBrush(Color.FromArgb(24, 255, 255, 255));
+            ? new SolidColorBrush(Color.FromArgb(baseAlpha, 18, 22, 30))
+            : new SolidColorBrush(Color.FromArgb(baseAlpha, 255, 255, 255));
         DockPillBorder.BorderBrush = isDark
             ? new SolidColorBrush(Color.FromArgb(52, 255, 255, 255))
             : new SolidColorBrush(Color.FromArgb(88, 255, 255, 255));
 
+        double blurStrength = cfg.Appearance.ClampedBlurStrength;
         byte overlapAlpha = isDark
-            ? (byte)Math.Clamp((int)((cfg.Appearance.GlassOpacity + 0.10) * 255), 60, 140)
-            : (byte)Math.Clamp((int)(cfg.Appearance.GlassOpacity * 255), 34, 96);
+            ? (byte)Math.Clamp((int)Math.Round(38 + blurStrength * 54), 38, 92)
+            : (byte)Math.Clamp((int)Math.Round(24 + blurStrength * 44), 24, 68);
         OverlapTintLayer.Background = isDark
-            ? new SolidColorBrush(Color.FromArgb(overlapAlpha, 22, 27, 36))
+            ? new SolidColorBrush(Color.FromArgb(overlapAlpha, 20, 25, 34))
             : new SolidColorBrush(Color.FromArgb(overlapAlpha, 245, 249, 255));
 
         double radius = cfg.Appearance.DockCornerRadius;
@@ -1198,10 +1207,14 @@ public partial class DockWindow : Window, IDisposable
         {
             var cfg = _configService.Current;
             var appCfg = cfg.Appearance;
-            bool hideBackdrop = _isFullscreen || _slideProgress <= 0.04;
+            string blurMode = appCfg.NormalizedBlurMode;
+            bool enableBlur = blurMode != "off";
+            double blurStrength = appCfg.ClampedBlurStrength;
+            bool hideBackdrop = _isFullscreen || _slideProgress <= 0.04 || !enableBlur;
 
             if (hideBackdrop)
             {
+                OverlapTintLayer.Clip = null;
                 OverlapTintLayer.Visibility = Visibility.Collapsed;
                 _backdropWindow.HideImmediate();
                 _lastOverlapSig = "HIDDEN";
@@ -1217,7 +1230,8 @@ public partial class DockWindow : Window, IDisposable
             int heightPx = Math.Max(4, (int)Math.Round(DockPillBorder.ActualHeight * dpi.DpiScaleY) - 2);
 
             var pillRectPx = new RECT { Left = leftPx, Top = topPx, Right = leftPx + widthPx, Bottom = topPx + heightPx };
-            bool forceFullBlur = cfg.General.AutoHideOnMaximize && _overlapService.HasBottomDockingWindow && _hoverRevealed;
+            bool forceFullBlur = string.Equals(blurMode, "always", StringComparison.Ordinal) ||
+                                 (cfg.General.AutoHideOnMaximize && _overlapService.HasBottomDockingWindow && _hoverRevealed);
             var overlapsPx = forceFullBlur ? new List<RECT>() : _overlapService.ComputeLocalOverlaps(pillRectPx);
 
             string overlapSig = forceFullBlur
@@ -1230,6 +1244,9 @@ public partial class DockWindow : Window, IDisposable
                 widthPx == _lastSyncWidthPx &&
                 heightPx == _lastSyncHeightPx &&
                 forceFullBlur == _lastForceFullBlur &&
+                blurMode == _lastBlurMode &&
+                Math.Abs(blurStrength - _lastBlurStrength) < 0.005 &&
+                Math.Abs(appCfg.DockCornerRadius - _lastCornerRadius) < 0.05 &&
                 overlapSig == _lastOverlapSig)
             {
                 return;
@@ -1240,9 +1257,12 @@ public partial class DockWindow : Window, IDisposable
             _lastSyncWidthPx = widthPx;
             _lastSyncHeightPx = heightPx;
             _lastForceFullBlur = forceFullBlur;
+            _lastBlurMode = blurMode;
+            _lastBlurStrength = blurStrength;
+            _lastCornerRadius = appCfg.DockCornerRadius;
             _lastOverlapSig = overlapSig;
 
-            // Clip partial frosted tint layer strictly to overlapping windows (or full pill when revealed over maximized app)
+            // Clip partial frosted tint layer strictly to overlapping windows with Nonzero fill rule
             if (forceFullBlur)
             {
                 OverlapTintLayer.Clip = null;
@@ -1250,7 +1270,7 @@ public partial class DockWindow : Window, IDisposable
             }
             else if (overlapsPx.Count > 0)
             {
-                var group = new GeometryGroup();
+                var group = new GeometryGroup { FillRule = FillRule.Nonzero };
                 foreach (var r in overlapsPx)
                 {
                     group.Children.Add(new RectangleGeometry(new Rect(
@@ -1275,9 +1295,9 @@ public partial class DockWindow : Window, IDisposable
                 widthPx,
                 heightPx,
                 Math.Max(4, appCfg.DockCornerRadius - 1.0),
-                appCfg.EnableBackdropBlur,
-                appCfg.GlassOpacity,
-                appCfg.IsDarkTheme,
+                dpi.DpiScaleX,
+                enableBlur,
+                blurStrength,
                 hideBackdrop: false,
                 _hwnd,
                 overlapsPx,

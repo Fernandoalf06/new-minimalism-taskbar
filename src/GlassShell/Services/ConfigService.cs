@@ -96,14 +96,18 @@ public sealed class ConfigService : IDisposable
 
     private static void Normalize(AppConfig cfg)
     {
-        cfg.Appearance.GlassOpacity = Math.Clamp(cfg.Appearance.GlassOpacity, 0.10, 0.85);
-        cfg.Appearance.TopBarGlassOpacity = Math.Clamp(cfg.Appearance.TopBarGlassOpacity, 0.10, 0.85);
+        cfg.Appearance.GlassOpacity = Math.Clamp(cfg.Appearance.GlassOpacity, 0.04, 0.85);
+        cfg.Appearance.TopBarGlassOpacity = Math.Clamp(cfg.Appearance.TopBarGlassOpacity, 0.04, 0.85);
         cfg.Appearance.BorderOpacity = Math.Clamp(cfg.Appearance.BorderOpacity, 0.10, 0.95);
         cfg.Appearance.DockCornerRadius = Math.Clamp(cfg.Appearance.DockCornerRadius, 8, 32);
         cfg.Appearance.DockBottomMargin = Math.Clamp(cfg.Appearance.DockBottomMargin, 4, 48);
         cfg.Appearance.TopBarHeight = Math.Clamp(cfg.Appearance.TopBarHeight, 24, 44);
         if (string.IsNullOrWhiteSpace(cfg.Appearance.Theme))
             cfg.Appearance.Theme = "light";
+
+        cfg.Appearance.BlurMode = cfg.Appearance.NormalizedBlurMode;
+        cfg.Appearance.BlurStrength = cfg.Appearance.ClampedBlurStrength;
+        cfg.Appearance.EnableBackdropBlur = !string.Equals(cfg.Appearance.BlurMode, "off", StringComparison.OrdinalIgnoreCase);
 
         cfg.Dock.IconSize = Math.Clamp(cfg.Dock.IconSize, 30, 72);
         cfg.Dock.IconSpacing = Math.Clamp(cfg.Dock.IconSpacing, 2, 20);

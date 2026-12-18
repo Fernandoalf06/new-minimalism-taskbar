@@ -18,7 +18,9 @@
     "dockCornerRadius": 20,
     "dockBottomMargin": 12,
     "topBarHeight": 28,
-    "enableBackdropBlur": true
+    "enableBackdropBlur": true,
+    "blurMode": "overlap",
+    "blurStrength": 0.60
   },
   "dock": {
     "iconSize": 46,

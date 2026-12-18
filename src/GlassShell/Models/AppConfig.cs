@@ -41,7 +41,9 @@ public sealed class AppConfig
                 DockCornerRadius = Appearance.DockCornerRadius,
                 DockBottomMargin = Appearance.DockBottomMargin,
                 TopBarHeight = Appearance.TopBarHeight,
-                EnableBackdropBlur = Appearance.EnableBackdropBlur
+                EnableBackdropBlur = Appearance.EnableBackdropBlur,
+                BlurMode = Appearance.BlurMode,
+                BlurStrength = Appearance.BlurStrength
             },
             Dock = new DockSettings
             {
@@ -188,6 +190,32 @@ public sealed class AppearanceSettings
 
     [JsonPropertyName("enableBackdropBlur")]
     public bool EnableBackdropBlur { get; set; } = true;
+
+    [JsonPropertyName("blurMode")]
+    public string BlurMode { get; set; } = "overlap";
+
+    [JsonPropertyName("blurStrength")]
+    public double BlurStrength { get; set; } = 0.60;
+
+    [JsonIgnore]
+    public string NormalizedBlurMode
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(BlurMode))
+                return EnableBackdropBlur ? "overlap" : "off";
+
+            return BlurMode.Trim().ToLowerInvariant() switch
+            {
+                "always" => "always",
+                "off" => "off",
+                _ => "overlap"
+            };
+        }
+    }
+
+    [JsonIgnore]
+    public double ClampedBlurStrength => Math.Clamp(BlurStrength <= 0 ? 0.60 : BlurStrength, 0.25, 1.00);
 
     [JsonIgnore]
     public bool IsDarkTheme => string.Equals(Theme, "dark", StringComparison.OrdinalIgnoreCase);

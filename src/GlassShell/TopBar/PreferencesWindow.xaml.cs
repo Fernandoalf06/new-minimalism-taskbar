@@ -51,7 +51,7 @@ public partial class PreferencesWindow : Window
         var app = _configService.Current.Appearance;
         Color tint = app.IsDarkTheme ? System.Windows.Media.Color.FromRgb(22, 26, 34) : System.Windows.Media.Colors.White;
         double opacity = app.IsDarkTheme ? 0.65 : 0.50;
-        DwmGlassHelper.ApplyLiveAcrylic(this, roundedCorners: true, tint, opacity, app.EnableBackdropBlur, app.IsDarkTheme);
+        DwmGlassHelper.ApplyLiveAcrylic(this, roundedCorners: true, tint, opacity, app.NormalizedBlurMode != "off", app.IsDarkTheme);
     }
 
     public void LoadFromConfig()
@@ -69,7 +69,12 @@ public partial class PreferencesWindow : Window
         ChkDarkTheme.IsChecked = cfg.Appearance.IsDarkTheme;
         SliderGlassOpacity.Value = cfg.Appearance.GlassOpacity;
         SliderCornerRadius.Value = cfg.Appearance.DockCornerRadius;
-        ChkBackdropBlur.IsChecked = cfg.Appearance.EnableBackdropBlur;
+
+        string blurMode = cfg.Appearance.NormalizedBlurMode;
+        RbBlurAlways.IsChecked = blurMode == "always";
+        RbBlurOff.IsChecked = blurMode == "off";
+        RbBlurOverlap.IsChecked = blurMode != "always" && blurMode != "off";
+        SliderBlurStrength.Value = cfg.Appearance.ClampedBlurStrength;
 
         SliderIconSize.Value = cfg.Dock.IconSize;
         SliderMagScale.Value = cfg.Dock.MagnificationScale;
@@ -88,8 +93,27 @@ public partial class PreferencesWindow : Window
     {
         LblGlassOpacity.Text = $"{Math.Round(SliderGlassOpacity.Value * 100)}%";
         LblCornerRadius.Text = $"{Math.Round(SliderCornerRadius.Value)} px";
+        LblBlurStrength.Text = $"{Math.Round(SliderBlurStrength.Value * 100)}%";
         LblIconSize.Text = $"{Math.Round(SliderIconSize.Value)} px";
         LblMagScale.Text = $"{SliderMagScale.Value:0.00}x";
+
+        string mode = GetSelectedBlurMode();
+        bool blurEnabled = mode != "off";
+        CardBlurStrength.IsEnabled = blurEnabled;
+        CardBlurStrength.Opacity = blurEnabled ? 1.0 : 0.45;
+        TxtBlurModeHint.Text = mode switch
+        {
+            "always" => "Full rounded frosted blur stays active continuously behind TopBar & Dock",
+            "off" => "Backdrop blur disabled — TopBar & Dock render pure translucent glass tint",
+            _ => "Partial blur appears smoothly only where windows pass behind TopBar or Dock"
+        };
+    }
+
+    private string GetSelectedBlurMode()
+    {
+        if (RbBlurAlways.IsChecked == true) return "always";
+        if (RbBlurOff.IsChecked == true) return "off";
+        return "overlap";
     }
 
     private void SaveChanges()
@@ -108,7 +132,10 @@ public partial class PreferencesWindow : Window
         updated.Appearance.Theme = ChkDarkTheme.IsChecked == true ? "dark" : "light";
         updated.Appearance.GlassOpacity = Math.Round(SliderGlassOpacity.Value, 2);
         updated.Appearance.DockCornerRadius = Math.Round(SliderCornerRadius.Value, 0);
-        updated.Appearance.EnableBackdropBlur = ChkBackdropBlur.IsChecked == true;
+        string blurMode = GetSelectedBlurMode();
+        updated.Appearance.BlurMode = blurMode;
+        updated.Appearance.EnableBackdropBlur = blurMode != "off";
+        updated.Appearance.BlurStrength = Math.Round(Math.Clamp(SliderBlurStrength.Value, 0.25, 1.00), 2);
 
         updated.Dock.IconSize = Math.Round(SliderIconSize.Value, 0);
         updated.Dock.MagnificationScale = Math.Round(SliderMagScale.Value, 2);
@@ -121,6 +148,7 @@ public partial class PreferencesWindow : Window
     }
 
     private void Setting_Changed(object sender, RoutedEventArgs e) => SaveChanges();
+    private void BlurMode_Changed(object sender, RoutedEventArgs e) => SaveChanges();
     private void Slider_Changed(object sender, RoutedPropertyChangedEventArgs<double> e) => SaveChanges();
 
     private void SwitchPanel(int index)
